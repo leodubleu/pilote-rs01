@@ -1,0 +1,18 @@
+# Fabriqué ou téléchargé
+.venv/
+__pycache__/
+target/
+*.app/
+.fenetre/
+.archive/
+.DS_Store
+
+# Relevés Bluetooth : ils parlent aussi des autres appareils autour
+journal*.txt
+Untitled*
+*.log
+*.pklg
+*.btsnoop
+voiture.json
+releve.json
+identifiant.txt

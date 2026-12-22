@@ -1,0 +1,53 @@
+@font-face{font-family:Saira;font-weight:400;src:url(lib/saira-400.woff2)}
+@font-face{font-family:Saira;font-weight:600;src:url(lib/saira-600.woff2)}
+@font-face{font-family:Saira;font-weight:700;src:url(lib/saira-700.woff2)}
+:root{--encre:#15171a;--jaune:#ffc800;--papier:#f6f4ee;--gris:#5d6066;--filet:#15171a24}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#d9cbb4;color:var(--encre);font:400 16px/1.35 Saira,system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:600 15px Saira,system-ui,sans-serif;color:inherit;background:var(--papier);border:0;border-radius:6px;padding:10px 14px;cursor:pointer}
+button:hover{background:#fff}
+:focus-visible{outline:3px solid var(--encre);outline-offset:2px}
+.principal{background:var(--encre);color:var(--papier)}
+.principal:hover{background:#2c3036}
+button:disabled{opacity:.6;cursor:default}
+header{position:fixed;inset:20px 24px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
+header button{pointer-events:auto}
+h1{font-size:40px;font-weight:700;line-height:1}
+#statut{margin-top:6px;max-width:44ch;background:var(--papier);padding:4px 10px;border-radius:4px;width:fit-content}
+#statut.connecte{background:#1d7a46;color:#fff}
+#statut.erreur{background:#b3261e;color:#fff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#reglages{position:fixed;top:76px;right:24px;width:320px;max-height:calc(100% - 96px);overflow:auto;background:var(--papier);border-radius:8px;padding:18px;z-index:3;display:grid;gap:12px}
+#reglages h2{font-size:20px}
+.ligne{display:grid;grid-template-columns:1fr auto;font-weight:600}
+.ligne input{grid-column:1/-1;width:100%;accent-color:var(--encre)}
+.aide{font-size:14px;color:var(--gris)}
+.case{display:flex;gap:8px;align-items:center}
+.case input{width:18px;height:18px;accent-color:var(--encre)}
+#defaut{background:#e6e2d6}
+#tableau{position:fixed;left:0;right:0;bottom:0;padding:18px 24px;display:grid;grid-template-columns:1fr minmax(380px,520px) 1fr;gap:24px;align-items:end;pointer-events:none}
+#tableau button{pointer-events:auto}
+#touches{display:grid;grid-template-columns:repeat(3,54px);gap:6px}
+#touches button{height:54px;padding:0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#touches [data-t=haut]{grid-column:2}
+#touches [data-t=gauche]{grid-column:1;grid-row:2}
+#touches [data-t=bas]{grid-row:2}
+#touches [data-t=droite]{grid-row:2}
+#touches button.actif{background:var(--jaune);transform:translateY(2px)}
+#compteur{background:var(--papier);border-radius:8px;padding:12px 16px 14px;pointer-events:auto}
+.valeur{display:flex;align-items:baseline;gap:8px}
+#vitesse{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.valeur small{font-size:15px;color:var(--gris)}
+.jauge{position:relative;height:12px;background:#dcd8cc;border-radius:2px;margin:8px 0 12px}
+#gaz{position:absolute;inset:0 auto 0 0;width:100%;transform-origin:left;transform:scaleX(0);background:var(--jaune);border-radius:2px}
+#limite{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-3px;background:var(--encre);transition:left .2s}
+#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#modes button{background:#e6e2d6;padding:7px 4px;line-height:1.15}
+#modes button small{display:block;font-weight:400;font-size:14px}
+#modes button[aria-checked=true]{background:var(--encre);color:var(--papier)}
+#aide{list-style:none;padding:10px 14px;justify-self:end;background:var(--papier);border-radius:8px;font-size:14px;display:grid;gap:5px}
+kbd{font:600 13px Saira,system-ui,sans-serif;background:#e6e2d6;border-radius:3px;padding:1px 6px}
+@media(max-width:1000px){#aide{display:none}#tableau{grid-template-columns:auto 1fr;gap:14px;padding:12px}}
+@media(max-width:640px){#tableau{grid-template-columns:1fr}#touches{justify-self:center}h1{font-size:28px}header{inset:12px 12px auto}#reglages{right:12px;left:12px;width:auto}}
