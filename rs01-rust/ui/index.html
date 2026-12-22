@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilote RS.01</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="scene" aria-label="Vue 3D de la voiture"></canvas>
+
+<header>
+  <div>
+    <h1>RS.01</h1>
+    <p id="statut" role="status">Voiture non connectée : tu conduis en simulation</p>
+  </div>
+  <div class="actions">
+    <button id="connexion" class="principal">Connecter la voiture</button>
+    <button id="ouvrirGarage" aria-expanded="false" aria-controls="garage">Garage</button>
+    <button id="ouvrirReglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
+  </div>
+</header>
+
+<aside id="reglages" hidden>
+  <h2>Réglages</h2>
+  <div id="limites"></div>
+  <label class="ligne">Correction de trajectoire <output id="trimVal"></output>
+    <input type="range" id="trim" min="-2" max="2" step="1"></label>
+  <p class="aide">Si la voiture tire d'un côté en ligne droite, décale le curseur du côté opposé.</p>
+  <label class="case"><input type="checkbox" id="invGaz"> Inverser avant et arrière</label>
+  <label class="case"><input type="checkbox" id="invDir"> Inverser gauche et droite</label>
+  <details>
+    <summary>Mesurer les vitesses</summary>
+    <p class="aide">Pose la voiture au sol, repère son avant. ▶ la fait rouler 1 s, puis 2 s depuis le même départ. Note les deux distances en cm : la différence donne la vraie vitesse. Espace arrête tout.</p>
+    <p id="consigne" role="status">Connecte la voiture pour commencer.</p>
+    <table><thead><tr><th>Cran</th><th>1 s</th><th>2 s</th><th>km/h</th></tr></thead><tbody id="mesures"></tbody></table>
+  </details>
+  <details>
+    <summary>Mesurer le braquage</summary>
+    <p class="aide">Pose la voiture au sol et marque le milieu de ses roues arrière. ▶ la fait tourner à fond, au cran le plus lent. Appuie sur Espace quand elle a fait demi-tour, puis mesure l'écart entre les deux positions.</p>
+    <p id="consigneB" role="status">Connecte la voiture pour commencer.</p>
+    <label class="mesure">Entre les axes des roues avant et arrière <span><input type="number" id="br_empattement" min="1" max="100" step="any"> cm</span></label>
+    <div class="mesure"><button id="tourG" disabled aria-label="Demi-tour à gauche">▶</button> Écart à gauche <span><input type="number" id="br_g" min="1" max="1000" step="any" aria-label="Écart à gauche en cm"> cm</span><output id="angle_g"></output></div>
+    <div class="mesure"><button id="tourD" disabled aria-label="Demi-tour à droite">▶</button> Écart à droite <span><input type="number" id="br_d" min="1" max="1000" step="any" aria-label="Écart à droite en cm"> cm</span><output id="angle_d"></output></div>
+  </details>
+  <details>
+    <summary>Journal Bluetooth</summary>
+    <pre id="lignes" tabindex="0"></pre>
+    <button id="copierJournal">Copier le journal</button>
+  </details>
+  <button id="defaut">Remettre les valeurs d'origine</button>
+</aside>
+
+<section id="garage" hidden aria-label="Garage">
+  <h2>Garage</h2>
+  <div id="modeles" role="radiogroup" aria-label="Modèle"></div>
+  <p class="intitule">Couleurs <span id="nomCouleur"></span></p>
+  <div id="couleurs" role="radiogroup" aria-label="Couleurs"></div>
+  <label class="intitule numero">Numéro <input type="text" id="no" inputmode="numeric" maxlength="2"></label>
+</section>
+
+<div id="tableau">
+  <div id="touches" aria-label="Commandes">
+    <button data-t="haut" aria-label="Avancer">Z</button>
+    <button data-t="gauche" aria-label="Gauche">Q</button>
+    <button data-t="bas" aria-label="Reculer">S</button>
+    <button data-t="droite" aria-label="Droite">D</button>
+  </div>
+
+  <div id="compteur">
+    <div class="valeur"><span id="vitesse">0,0</span><small id="origine">km/h estimés</small></div>
+    <div class="jauge"><i id="gaz"></i><b id="limite"></b></div>
+    <div id="modes" role="radiogroup" aria-label="Mode de vitesse"></div>
+  </div>
+
+  <ul id="aide">
+    <li><kbd>ZQSD</kbd> ou <kbd>↑←↓→</kbd> conduire</li>
+    <li><kbd>Espace</kbd> arrêt</li>
+    <li><kbd>1</kbd> à <kbd>4</kbd> mode</li>
+    <li><kbd>L</kbd> phares <kbd>C</kbd> caméra <kbd>R</kbd> recentrer <kbd>G</kbd> garage</li>
+  </ul>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

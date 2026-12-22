@@ -1,0 +1,56 @@
+# Pilote RS.01, version Rust
+
+La même conduite que la version Python, dans une vraie appli Mac : pas de Python,
+pas de Terminal une fois construite, aucun port réseau ouvert.
+
+## Construire l'appli (une seule fois)
+
+Il faut Rust 1.88 ou plus récent (`rustup update stable`) et les outils d'Apple
+(`xcode-select --install`). Dans un terminal, depuis ce dossier :
+
+    bash construire.sh
+
+La première fois prend quelques minutes. Le script crée `Pilote RS01.app` et l'ouvre.
+
+## Conduire
+
+1. Ferme l'appli CaDA du téléphone et éteins la télécommande.
+2. Allume la voiture, tout près du Mac.
+3. Clique sur « Connecter la voiture » et accepte la demande Bluetooth.
+
+| Touche | Action |
+|---|---|
+| ZQSD ou flèches | conduire |
+| Espace | arrêt |
+| 1 à 4 | Débutant, Ville, Sport, Course |
+| G | garage : modèle, couleurs, numéro |
+| L, C, R | phares à l'écran, caméra, retour au départ |
+
+N'ouvre pas la version Python et celle-ci en même temps : la voiture recevrait
+deux pilotes.
+
+## Mesurer
+
+Réglages > « Mesurer les vitesses » et « Mesurer le braquage ». Tout est gardé dans
+`~/Library/Application Support/Pilote RS01/donnees.json`.
+
+L'angle affiché vaut atan(empattement / rayon). Sans mesure, l'appli suppose 23° et
+un empattement de 12,3 cm.
+
+## Sécurité
+
+Point mort si la fenêtre n'est plus au premier plan, si elle se tait plus d'une
+demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle la voiture.
+
+## Le code
+
+- `src/protocole.rs` : messages Bluetooth, testés sur ceux captés entre l'iPhone et la voiture
+- `src/pilote.rs` : appel, conduite, arrêts de sécurité
+- `src/radio_mac.rs` : CoreBluetooth
+- `src/fenetre.rs`, `src/donnees.rs` : fenêtre, menus, réglages
+- `ui/` : l'interface ; `ui/carrosseries.js` contient les modèles et les palettes
+- `cargo test` : les tests
+
+Les modèles du garage sont des dessins originaux inspirés de grandes familles de
+voitures de course, pas des copies de voitures existantes. Seule l'image change :
+la vraie voiture garde ses pièces.
