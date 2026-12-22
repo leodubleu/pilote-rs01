@@ -18,6 +18,7 @@
   </div>
   <div class="actions">
     <button id="connexion" class="principal">Connecter la voiture</button>
+    <button id="ouvrirJournal" aria-expanded="false" aria-controls="journal">Journal</button>
     <button id="ouvrirReglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
   </div>
 </header>
@@ -26,12 +27,23 @@
   <h2>Réglages</h2>
   <div id="limites"></div>
   <label class="ligne">Correction de trajectoire <output id="trimVal"></output>
-    <input type="range" id="trim" min="-30" max="30" step="1"></label>
+    <input type="range" id="trim" min="-2" max="2" step="1"></label>
   <p class="aide">Si la voiture tire d'un côté en ligne droite, décale le curseur du côté opposé.</p>
   <label class="case"><input type="checkbox" id="invGaz"> Inverser avant et arrière</label>
   <label class="case"><input type="checkbox" id="invDir"> Inverser gauche et droite</label>
+  <details>
+    <summary>Mesurer les vitesses</summary>
+    <p class="aide">Pose la voiture au sol, repère son avant. ▶ la fait rouler 1 s, puis 2 s depuis le même départ. Note les deux distances en cm : la différence donne la vraie vitesse. Espace arrête tout.</p>
+    <p id="consigne" role="status">Connecte la voiture pour commencer.</p>
+    <table><thead><tr><th>Cran</th><th>1 s</th><th>2 s</th><th>km/h</th></tr></thead><tbody id="mesures"></tbody></table>
+  </details>
   <button id="defaut">Remettre les valeurs d'origine</button>
 </aside>
+
+<section id="journal" hidden aria-label="Journal Bluetooth">
+  <pre id="lignes" tabindex="0"></pre>
+  <button id="copierJournal">Copier le journal</button>
+</section>
 
 <div id="tableau">
   <div id="touches" aria-label="Commandes">
@@ -42,7 +54,7 @@
   </div>
 
   <div id="compteur">
-    <div class="valeur"><span id="vitesse">0,0</span><small>km/h estimés</small></div>
+    <div class="valeur"><span id="vitesse">0,0</span><small id="origine">km/h estimés</small></div>
     <div class="jauge"><i id="gaz"></i><b id="limite"></b></div>
     <div id="modes" role="radiogroup" aria-label="Mode de vitesse"></div>
   </div>

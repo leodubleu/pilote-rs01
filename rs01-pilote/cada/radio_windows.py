@@ -9,7 +9,7 @@ from winrt.windows.devices.bluetooth.advertisement import (
     BluetoothLEManufacturerData, BluetoothLEScanningMode)
 from winrt.windows.storage.streams import DataWriter
 
-from .protocole import ID_FABRICANT, trame_radio
+from .protocole import ID_FABRICANT, trame_radio, trame_v3
 from .radio_base import ErreurRadio
 
 
@@ -25,6 +25,8 @@ class RadioWindows:
 
     def habiller(self, message: bytes, generation: int) -> bytes:
         # Windows n'ajoute pas les 3 octets « flags » d'Android : on compense.
+        if generation == 3:
+            return bytes(3) + trame_v3(message, 15)
         return message if generation == 2 else bytes(3) + trame_radio(message, 15)
 
     async def _attendre(self, emetteur, *etats):
@@ -75,7 +77,10 @@ class RadioWindows:
         def recu(_, evenement):
             for md in evenement.advertisement.manufacturer_data:
                 brut = md.company_id.to_bytes(2, "little") + bytes(md.data)
-                self._boucle.call_soon_threadsafe(rappel, brut)
+                self._boucle.call_soon_threadsafe(rappel, "fabricant", brut)
+            courts = [u.bytes_le[:2] for u in evenement.advertisement.service_uuids]
+            if len(courts) >= 9:
+                self._boucle.call_soon_threadsafe(rappel, "telephone", b"".join(courts))
         r = BluetoothLEAdvertisementWatcher()
         r.scanning_mode = BluetoothLEScanningMode.ACTIVE
         self._jeton = r.add_received(recu)

@@ -1,9 +1,8 @@
 """Interface commune des radios, et radio factice pour essayer sans voiture."""
 from __future__ import annotations
 
-import asyncio
 
-from .protocole import VoitureV1
+from .protocole import APPEL_V3
 
 
 class ErreurRadio(Exception):
@@ -15,7 +14,8 @@ class RadioFactice:
 
     def __init__(self):
         self.emissions = []
-        self._tache = None
+        self._rappel = None
+        self.repond = True
 
     async def ouvrir(self):
         pass
@@ -25,20 +25,18 @@ class RadioFactice:
 
     async def emettre(self, trame: bytes):
         self.emissions.append(trame)
+        if self._rappel and self.repond:            # la fausse voiture répond
+            r = "f0ff5c0e07830102030ea5" if trame == APPEL_V3 else "f0ff720e07830102030e7d"
+            self._rappel("fabricant", bytes.fromhex(r))
 
     async def silence(self):
         pass
 
     async def ecouter(self, rappel):
-        async def reponse():
-            await asyncio.sleep(1)
-            recherche = self.emissions[-1]
-            rappel(b"\xf0\xff\x75\x49\x01\x02\x03" + recherche[5:8] + bytes(8))
-        self._tache = asyncio.ensure_future(reponse())
+        self._rappel = rappel
 
     async def arreter_ecoute(self):
-        if self._tache:
-            self._tache.cancel()
+        self._rappel = None
 
 
 def choisir_radio(demo=False):

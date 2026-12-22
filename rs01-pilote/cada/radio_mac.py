@@ -10,11 +10,12 @@ import asyncio
 import os
 
 import objc
-from CoreBluetooth import CBCentralManager, CBPeripheralManager, CBUUID
-from Foundation import NSData, NSObject
+from CoreBluetooth import (CBAdvertisementDataServiceUUIDsKey, CBCentralManager,
+                           CBPeripheralManager, CBUUID)
+from Foundation import NSArray, NSData, NSDictionary, NSObject
 from libdispatch import dispatch_queue_create
 
-from .protocole import trame_radio
+from .protocole import trame_radio, trame_v3
 from .radio_base import ErreurRadio
 
 _ALLUME = 5
@@ -41,7 +42,12 @@ class DelegueRS01(NSObject):
     def centralManager_didDiscoverPeripheral_advertisementData_RSSI_(self, c, p, donnees, rssi):
         brut = donnees.objectForKey_("kCBAdvDataManufacturerData")
         if brut is not None:
-            self.radio._annonce(bytes(brut))
+            self.radio._annonce("fabricant", bytes(brut))
+        # Un iPhone pilote en diffusant une liste de services 16 bits.
+        services = donnees.objectForKey_("kCBAdvDataServiceUUIDs") or ()
+        courts = [bytes(s.data()) for s in services]
+        if len(courts) >= 9 and all(len(s) == 2 for s in courts):
+            self.radio._annonce("telephone", b"".join(s[::-1] for s in courts))
 
 
 class RadioMac:
@@ -82,15 +88,17 @@ class RadioMac:
     def _demarrage(self, erreur):
         self._erreur = str(erreur.localizedDescription()) if erreur is not None else None
 
-    def _annonce(self, brut):
+    def _annonce(self, genre, brut):
         def transmettre():
             if self._rappel:
-                self._rappel(brut)
+                self._rappel(genre, brut)
         self._boucle.call_soon_threadsafe(transmettre)
 
     def habiller(self, message: bytes, generation: int) -> bytes:
         if generation == 2:
             return b"\xc0\x00" + message + self._session
+        if generation == 3:
+            return trame_v3(message, 13) + bytes(range(0x13, 0x1A))
         return trame_radio(message, 13) + b"\x18\x19"
 
     async def emettre(self, trame: bytes):
@@ -101,9 +109,13 @@ class RadioMac:
             CBUUID.UUIDWithData_(NSData.dataWithBytes_length_(bytes((trame[i + 1], trame[i])), 2))
             for i in range(0, len(trame), 2)
         ]
+        self._diffuser(CBAdvertisementDataServiceUUIDsKey, NSArray.arrayWithArray_(services))
+
+    def _diffuser(self, cle, valeur):
+        # Un vrai NSDictionary : avec un dict Python, macOS reçoit une annonce vide.
         with objc.autorelease_pool():
             self._emetteur.stopAdvertising()
-            self._emetteur.startAdvertising_({"kCBAdvDataServiceUUIDs": services})
+            self._emetteur.startAdvertising_(NSDictionary.dictionaryWithObject_forKey_(valeur, cle))
 
     async def silence(self):
         if self._emetteur is not None:

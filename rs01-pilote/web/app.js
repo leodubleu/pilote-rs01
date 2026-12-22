@@ -5,19 +5,27 @@ import { creerDecor } from './decor.js';
 
 const $ = id => document.getElementById(id);
 const borner = (v, a, b) => Math.min(b, Math.max(a, v));
-const VMAX = 3.8;                 // km/h, vitesse de pointe annoncée du modèle
+const VMAX = 3.8;                 // km/h, vitesse de pointe annoncée, tant qu'on n'a pas mesuré
+const CRANS = 7;                  // la voiture ne connaît que 7 vitesses et 7 angles
+const PREMIER = 4;                // en dessous, le moteur n'a pas la force de la faire bouger
 const EMPATTEMENT = 13.2;         // cm
 
 /* ---------- Réglages, gardés dans ce navigateur ---------- */
 const MODES = [
-  { nom: 'Débutant', max: 35 }, { nom: 'Ville', max: 55 },
-  { nom: 'Sport', max: 75 }, { nom: 'Course', max: 100 },
+  { nom: 'Débutant', max: 4 }, { nom: 'Ville', max: 5 },
+  { nom: 'Sport', max: 6 }, { nom: 'Course', max: 7 },
 ];
-const ORIGINE = { mode: 1, max: MODES.map(m => m.max), trim: 0, invGaz: false, invDir: false };
+const ORIGINE = { mode: 1, max: MODES.map(m => m.max), trim: 0, invGaz: false, invDir: false, mesures: {}, version: 2 };
 let reg = structuredClone(ORIGINE);
 try {
   const lu = JSON.parse(localStorage.getItem('rs01'));
-  if (lu && Array.isArray(lu.max) && lu.max.length === 4) reg = { ...reg, ...lu };
+  if (lu && Array.isArray(lu.max) && lu.max.length === 4) {
+    if (lu.version !== 2) {           // avant, les modes utilisaient des crans trop faibles
+      delete lu.max;
+      if (!lu.mesures) lu.trim = 0;
+    }
+    reg = { ...reg, ...lu, version: 2 };
+  }
 } catch { /* stockage indisponible */ }
 const garder = () => { try { localStorage.setItem('rs01', JSON.stringify(reg)); } catch { /* idem */ } };
 
@@ -29,38 +37,115 @@ MODES.forEach((m, i) => {
   $('modes').append(b);
   const l = document.createElement('label');
   l.className = 'ligne';
-  l.innerHTML = `Vitesse max ${m.nom} <output></output><input type="range" min="15" max="100" step="5">`;
+  l.innerHTML = `Vitesse max ${m.nom} <output></output><input type="range" min="${PREMIER}" max="7" step="1">`;
   l.querySelector('input').oninput = e => { reg.max[i] = +e.target.value; afficherReglages(); };
   $('limites').append(l);
 });
+/* Vitesse d'un cran : mesurée si on l'a, sinon déduite des voisins ou de la notice.
+   Mesurer 1 s puis 2 s et soustraire élimine le démarrage et l'arrêt. */
+function mesure(n) {
+  const m = reg.mesures[n];
+  return m && m[0] !== '' && m[1] !== '' && m[1] >= m[0] ? (m[1] - m[0]) * .036 : null;
+}
+function kmh(cran) {
+  if (cran < PREMIER) return 0;
+  const pts = [[PREMIER - 1, 0]];
+  for (let n = PREMIER; n <= CRANS; n++) { const v = mesure(n); if (v !== null) pts.push([n, v]); }
+  if (pts.length === 1) return VMAX * (cran - PREMIER + 1) / (CRANS - PREMIER + 1);
+  const i = pts.findIndex(p => p[0] >= cran);
+  if (i < 0) { const [n, v] = pts[pts.length - 1]; return v + (VMAX - v) * (cran - n) / (CRANS - n || 1); }
+  const [a, va] = pts[i - 1], [b, vb] = pts[i];
+  return va + (vb - va) * (cran - a) / (b - a);
+}
+const enKmh = v => v.toFixed(1).replace('.', ',');
 function choisirMode(i) { reg.mode = i; afficherReglages(); }
 function afficherReglages() {
   [...$('modes').children].forEach((b, i) => {
     b.setAttribute('aria-checked', i === reg.mode);
-    b.querySelector('small').textContent = `${reg.max[i]} %`;
+    b.querySelector('small').textContent = `${enKmh(kmh(reg.max[i]))} km/h`;
   });
   [...$('limites').children].forEach((l, i) => {
     l.querySelector('input').value = reg.max[i];
-    l.querySelector('output').textContent = `${reg.max[i]} %`;
+    l.querySelector('output').textContent = `cran ${reg.max[i]}, ${enKmh(kmh(reg.max[i]))} km/h`;
   });
-  $('limite').style.left = `${reg.max[reg.mode]}%`;
+  $('limite').style.left = `${reg.max[reg.mode] / CRANS * 100}%`;
+  $('origine').textContent = Object.keys(reg.mesures).some(n => n >= PREMIER && mesure(n) !== null) ? 'km/h' : 'km/h estimés';
   $('trim').value = reg.trim;
-  $('trimVal').textContent = reg.trim ? `${Math.abs(reg.trim)} % ${reg.trim < 0 ? 'à gauche' : 'à droite'}` : 'aucune';
+  $('trimVal').textContent = reg.trim ? `${Math.abs(reg.trim)} cran${Math.abs(reg.trim) > 1 ? 's' : ''} ${reg.trim < 0 ? 'à gauche' : 'à droite'}` : 'aucune';
   $('invGaz').checked = reg.invGaz; $('invDir').checked = reg.invDir;
   garder();
 }
 $('trim').oninput = e => { reg.trim = +e.target.value; afficherReglages(); };
 $('invGaz').onchange = e => { reg.invGaz = e.target.checked; garder(); };
 $('invDir').onchange = e => { reg.invDir = e.target.checked; garder(); };
-$('defaut').onclick = () => { reg = structuredClone(ORIGINE); afficherReglages(); };
+$('defaut').onclick = () => { reg = { ...structuredClone(ORIGINE), mesures: reg.mesures }; afficherReglages(); };
 $('ouvrirReglages').onclick = () => {
   const r = $('reglages'); r.hidden = !r.hidden;
   $('ouvrirReglages').setAttribute('aria-expanded', !r.hidden);
+};
+$('ouvrirJournal').onclick = e => {
+  const j = $('journal'); j.hidden = !j.hidden;
+  e.currentTarget.setAttribute('aria-expanded', !j.hidden);
+  $('lignes').scrollTop = $('lignes').scrollHeight;
+  e.currentTarget.blur();
+};
+$('copierJournal').onclick = async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText($('lignes').textContent); b.textContent = 'Copié'; }
+  catch { b.textContent = 'Copie refusée : sélectionne le texte'; }
+  setTimeout(() => { b.textContent = 'Copier le journal'; }, 2000);
 };
 afficherReglages();
 
 // Rend les flèches à la conduite dès qu'un curseur est relâché à la souris.
 $('reglages').addEventListener('pointerup', e => e.target.type === 'range' && e.target.blur());
+
+/* ---------- Mesure des vitesses ---------- */
+let test = null;                  // { cran, roule, minuteries }
+function arreterTest() {
+  if (!test) return;
+  test.minuteries.forEach(clearTimeout);
+  test = null;
+  $('consigne').textContent = 'Essai arrêté.';
+}
+function lancerTest(cran, secondes) {
+  arreterTest();
+  const t = test = { cran, roule: false, minuteries: [] };
+  $('consigne').textContent = `Cran ${cran} pendant ${secondes} s : départ dans 2 secondes…`;
+  const apres = (ms, f) => t.minuteries.push(setTimeout(f, ms));
+  apres(2000, () => { t.roule = true; $('consigne').textContent = 'Elle roule…'; envoyer(commande()); });
+  apres(2000 + secondes * 1000, () => {
+    t.roule = false; gaz = 0; envoyer(commande()); test = null;
+    $('consigne').textContent = `Mesure la distance parcourue et note-la, cran ${cran}, colonne ${secondes} s.`;
+  });
+}
+const remplir = [];
+for (let n = PREMIER; n <= CRANS; n++) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<th scope="row">${n}</th>` + [1, 2].map(s =>
+    `<td><button disabled aria-label="Rouler ${s} s au cran ${n}">▶</button><input type="number" min="0" max="2000" step="any" inputmode="decimal" placeholder="cm" aria-label="Distance en cm, cran ${n}, ${s} s"></td>`).join('') + '<td></td>';
+  const champs = tr.querySelectorAll('input');
+  const montrerMesure = () => { const v = mesure(n); tr.lastChild.textContent = v === null ? '' : enKmh(v); };
+  remplir.push(() => { champs.forEach((c, i) => { c.value = reg.mesures[n]?.[i] ?? ''; }); montrerMesure(); });
+  champs.forEach(c => {
+    c.oninput = () => {
+      reg.mesures[n] = [...champs].map(x => x.value === '' ? '' : +x.value);
+      montrerMesure(); afficherReglages();
+      envoyer({ type: 'mesures', mesures: reg.mesures });
+    };
+  });
+  tr.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { b.blur(); lancerTest(n, i + 1); }; });
+  remplir[remplir.length - 1]();
+  $('mesures').append(tr);
+}
+// Le fichier mesures.json fait foi ; s'il est vide, on y verse ce que la page avait gardé.
+function recevoirMesures(lues) {
+  if (Object.keys(lues).length) {
+    reg.mesures = lues;
+    remplir.forEach(f => f());
+    afficherReglages();
+  } else if (Object.keys(reg.mesures).length) envoyer({ type: 'mesures', mesures: reg.mesures });
+}
 
 /* ---------- Clavier et boutons ---------- */
 // Par position physique : ZQSD sur un clavier AZERTY, WASD sur un QWERTY.
@@ -69,14 +154,18 @@ const appuis = { haut: new Set(), bas: new Set(), gauche: new Set(), droite: new
 let phares = false, camera_ = 0, frein = false;
 const touches = Object.fromEntries([...document.querySelectorAll('#touches button')].map(b => [b.dataset.t, b]));
 const montrer = () => { for (const t in appuis) touches[t].classList.toggle('actif', appuis[t].size > 0); };
-function toutLacher() { for (const s of Object.values(appuis)) s.clear(); frein = false; montrer(); }
+function toutLacher() {
+  arreterTest();
+  for (const s of Object.values(appuis)) s.clear(); frein = false; montrer(); }
 
 addEventListener('keydown', e => {
+  if (e.code === 'Escape') arreterTest();
+  if (e.target.type === 'number') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return toutLacher();   // macOS perd les relâchements avec Cmd
   const reglette = e.target.type === 'range' && e.code.startsWith('Arrow');
   const t = CODES[e.code];
   if (t && !reglette) { appuis[t].add(e.code); montrer(); e.preventDefault(); return; }
-  if (e.code === 'Space' && e.target.type !== 'checkbox') { frein = true; e.preventDefault(); return; }
+  if (e.code === 'Space' && e.target.type !== 'checkbox') { arreterTest(); frein = true; e.preventDefault(); return; }
   if (e.repeat) return;
   const chiffre = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
   if (chiffre) choisirMode(chiffre[1] - 1);
@@ -99,29 +188,41 @@ for (const [t, b] of Object.entries(touches)) {
 /* ---------- Liaison avec le programme local ---------- */
 let ws = null, statut = 'absent';
 function afficherStatut(e) {
-  statut = e.statut;
+  statut = e.demo && e.statut !== 'erreur' ? 'demo' : e.statut;
   const textes = {
     absent: 'Le programme sur le PC ne répond pas : relance python3 lancer.py',
     deconnecte: 'Voiture non connectée : tu conduis en simulation',
     recherche: 'Recherche de la voiture… garde-la allumée, tout près du PC',
-    connecte: `${e.voiture} connectée${e.radio === 'démo' ? ' (voiture simulée)' : ''}`,
+    demo: "Mode démo : le Bluetooth n'est pas utilisé, la vraie voiture ne bougera pas",
+    connecte: e.message || `${e.voiture} connectée`,
     erreur: e.message,
   };
   $('statut').textContent = textes[statut];
   $('statut').className = statut === 'absent' ? 'erreur' : statut;
-  $('connexion').textContent = { connecte: 'Déconnecter', recherche: 'Annuler', erreur: 'Réessayer' }[statut] || 'Connecter la voiture';
+  $('connexion').textContent = { demo: 'Passer au vrai Bluetooth', connecte: 'Déconnecter', recherche: 'Annuler',  erreur: 'Réessayer' }[statut] || 'Connecter la voiture';
   $('connexion').disabled = statut === 'absent';
+  if (statut !== 'connecte') arreterTest();
+  for (const b of document.querySelectorAll('#mesures button')) b.disabled = statut !== 'connecte';
 }
 function relier() {
   ws = new WebSocket(`ws://${location.host}/ws`);
-  ws.onmessage = e => afficherStatut(JSON.parse(e.data));
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'etat') return afficherStatut(m);
+    if (m.type === 'mesures') return recevoirMesures(m.mesures);
+    const l = $('lignes'), enBas = l.scrollHeight - l.scrollTop - l.clientHeight < 30;
+    if (m.debut) l.textContent = '';
+    l.append(m.lignes.map(x => x + '\n').join(''));
+    while (l.childNodes.length > 400) l.firstChild.remove();
+    if (enBas) l.scrollTop = l.scrollHeight;
+  };
   ws.onclose = () => { afficherStatut({ statut: 'absent' }); setTimeout(relier, 1500); };
 }
 relier();
 const envoyer = o => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
 $('connexion').onclick = e => {
   e.currentTarget.blur();
-  envoyer({ type: statut === 'connecte' || statut === 'recherche' ? 'deconnecter' : 'connecter' });
+  envoyer({ type: statut === 'demo' ? 'reel' : ['connecte', 'recherche'].includes(statut) ? 'deconnecter' : 'connecter' });
 };
 
 /* ---------- Conduite ---------- */
@@ -130,14 +231,15 @@ const position = new THREE.Vector3();
 const vers = (v, cible, pas) => v + borner(cible - v, -pas, pas);
 
 function conduire(dt) {
-  const max = reg.max[reg.mode] / 100;
+  const max = reg.max[reg.mode] / CRANS;
   const y = frein ? 0 : (appuis.haut.size > 0) - (appuis.bas.size > 0);
   const x = (appuis.droite.size > 0) - (appuis.gauche.size > 0);
   // Montée des gaz progressive, coupure immédiate.
-  gaz = y === 0 || y * gaz < 0 ? 0 : borner(vers(gaz, y * max, dt * 2.6), -max, max);
+  gaz = test ? (test.roule ? test.cran / CRANS : 0)
+    : y === 0 || y * gaz < 0 ? 0 : borner(vers(Math.abs(gaz) < PREMIER / CRANS ? y * PREMIER / CRANS : gaz, y * max, dt * 1.6), -max, max);
   direction = vers(direction, x, dt * 7);
 
-  const cible = gaz * VMAX * 27.78;                       // cm/s
+  const cible = Math.sign(gaz) * kmh(Math.abs(gaz) * CRANS) * 27.78;     // cm/s
   const avant = vitesse;
   freine = (gaz === 0 && Math.abs(vitesse) > 4) || frein;
   vitesse += (cible - vitesse) * (1 - Math.exp(-dt * (frein ? 11 : gaz ? 5 : 3.5)));
@@ -153,9 +255,10 @@ function conduire(dt) {
   tangage += (borner(-accel * .00016, -.045, .045) - tangage) * k;
 }
 function commande() {
-  const pas = v => Math.round(v * 20) / 20;
-  const d = borner(direction + reg.trim / 100, -1, 1);
-  return { type: 'cmd', g: pas(reg.invGaz ? -gaz : gaz), d: pas(reg.invDir ? -d : d), av: phares, ar: phares };
+  const pas = v => Math.round(v * CRANS) / CRANS;
+  const d = borner((test ? 0 : direction) + reg.trim / CRANS, -1, 1);
+  const g = test ? (test.roule ? test.cran / CRANS : 0) : gaz;     // l'essai n'attend pas l'image suivante
+  return { type: 'cmd', g: pas(reg.invGaz ? -g : g), d: pas(reg.invDir ? -d : d), av: phares, ar: phares, actif: Object.values(appuis).some(s => s.size) };
 }
 setInterval(() => { if (statut === 'connecte') envoyer(commande()); }, 50);
 

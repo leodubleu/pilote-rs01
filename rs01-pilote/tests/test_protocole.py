@@ -1,11 +1,14 @@
 """Compare avec les trames de référence de BrickController2. python -m unittest"""
 import asyncio
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
+import serveur
 from cada import pilote as p
-from cada.protocole import VoitureV1, VoitureV2, chiffrer, reconnaitre, trame_radio
+from cada.protocole import APPEL_V3, VoitureV1, VoitureV2, VoitureV3, chiffrer, lire_v3, reponse_v3, trame_v3, reconnaitre, trame_radio
 from cada.radio_base import RadioFactice
 
 h = bytes.fromhex
@@ -45,6 +48,35 @@ class Protocole(unittest.TestCase):
         self.assertIsNone(reconnaitre(h("aa1111123420b986000000a1ccb892a0"), b"abc"))
 
 
+    def test_v3_messages_reels(self):
+        """Messages captés entre un iPhone et la voiture."""
+        for fin, octet in (("03df7a0d", 0x80), ("43df1c4b", 0xC0), ("c3dfd0c7", 0x40), ("83dfb681", 0)):
+            o = h("f90849e2c75a447c139ab989d90132" + fin)
+            d = lire_v3(o + bytes(range(0x13, 0x1A)))
+            self.assertEqual(d, h("7d0e0783343807") + bytes((octet, 0x72)))
+            self.assertEqual(trame_v3(d, 13), o)
+
+    def test_v3_commandes(self):
+        """Relevé des gestes faits sur l'appli."""
+        v = reponse_v3(h("f0ff720e07833438070e7d"))
+        self.assertEqual(v.adresse, h("343807"))
+        for (g, d), octet in {(0, 0): 0x08, (4/7, 0): 0xC8, (6/7, 0): 0xE8, (-4/7, 0): 0x48,
+                              (0, -1): 0x0F, (0, 1): 0x07, (4/7, -1): 0xCF}.items():
+            self.assertEqual(v.encoder(g, d), h("7d0e0783343807") + bytes((octet, 0x72)))
+        self.assertIsNone(reponse_v3(h("f0ff720e07830000000e7d")))
+        self.assertEqual(reponse_v3(h("f0ff5c0e07833438070ea5")).adresse, h("343807"))
+        self.assertEqual(trame_v3(APPEL_V3, 13), h("f90849e2c75a447ccb9ab989ed393583f1ce37"))
+
+
+class Mesures(unittest.TestCase):
+    def test_aller_retour(self):
+        f = Path(tempfile.mkdtemp()) / "m.json"
+        self.assertEqual(serveur.lire_mesures(f), {})
+        serveur.ecrire_mesures({"4": [27.5, 58.5], "5": [50, ""], "6": ["x", True], "9": [1, 2]}, f)
+        self.assertEqual(serveur.lire_mesures(f), {"4": [27.5, 58.5], "5": [50, ""]})
+        self.assertEqual(json.loads(f.read_text())["crans"]["4"]["km_h"], 1.12)
+
+
 class Conduite(unittest.IsolatedAsyncioTestCase):
     async def test_securite(self):
         """Sans nouvelle de la page, la voiture reçoit le point mort."""
@@ -53,16 +85,16 @@ class Conduite(unittest.IsolatedAsyncioTestCase):
         async def prevenir(e):
             etats.append(json.loads(json.dumps(e))["statut"])
 
-        vrai = VoitureV1.encoder
+        vrai = VoitureV3.encoder
 
         def espion(self, *a, **k):
             ordres.append(a[:2])
             return vrai(self, *a, **k)
 
-        with mock.patch.object(VoitureV1, "encoder", espion):
+        with mock.patch.object(VoitureV3, "encoder", espion):
             pi = p.Pilote(RadioFactice(), b"abc", prevenir)
             pi.connecter()
-            await asyncio.sleep(2.3)
+            await asyncio.sleep(2)
             self.assertEqual(pi.statut, "connecte")
             pi.commander(1, -1, False, False)
             await asyncio.sleep(0.2)
@@ -75,6 +107,29 @@ class Conduite(unittest.IsolatedAsyncioTestCase):
             await pi.deconnecter()
         self.assertEqual(ordres[-1], (0, 0))
         self.assertEqual(etats, ["recherche", "connecte", "deconnecte"])
+
+    async def test_liaison_perdue_puis_retrouvee(self):
+        etats = []
+
+        async def prevenir(e):
+            etats.append(e["statut"])
+
+        with mock.patch.object(p, "DELAI_PERTE", 0.6):
+            pi = p.Pilote(RadioFactice(), b"abc", prevenir)
+            pi.connecter()
+            for i in range(24):         # commandes changeantes : la voiture répond à chacune
+                pi.commander(i % 2 / 2, 0, False, False)
+                if i == 20:
+                    self.assertEqual(etats, ["recherche", "connecte"])
+                    pi.radio.repond = False
+                await asyncio.sleep(0.1)
+            await asyncio.sleep(0.6)
+            self.assertEqual(etats[2], "recherche")
+            pi.radio.repond = True
+            await pi.radio.emettre(p.APPEL_V3)
+            await asyncio.sleep(0.2)
+            self.assertEqual(etats[3], "connecte")
+            await pi.deconnecter()
 
 
 if __name__ == "__main__":

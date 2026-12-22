@@ -3,8 +3,17 @@
 Porté en Python depuis BrickController2 (licence MIT, voir
 LICENCE-brickcontroller2.txt) : https://github.com/vicocz/brickcontroller2
 
-Il existe deux générations d'électronique. On ne sait pas d'avance laquelle
-est dans la boîte : la recherche reconnaît les deux.
+BrickController2 connaît deux générations d'électronique. La troisième, relevée
+sur une RS.01 (C51094W) en écoutant l'appli iPhone, n'y figure pas :
+
+    appel      A5 0E 07 83 | 00 00 00                  | 00       | 5C
+    commande   7D 0E 07 83 | adresse de la voiture (3) | commande | 72
+
+- La voiture ignore les commandes tant qu'elle n'a pas reçu l'appel. Elle répond
+  5C 0E 07 83 <adresse> 0E A5 à l'appel, et 72 0E 07 83 <adresse> 0E 7D ensuite
+  (données fabricant FFF0). Son silence signale donc une liaison perdue.
+- commande : 4 bits de vitesse puis 4 bits de direction. Bit fort à 1 : avant ou
+  gauche ; à 0 : arrière ou droite. Les 3 autres bits donnent la force, de 0 à 7.
 """
 from __future__ import annotations
 
@@ -12,6 +21,7 @@ import os
 
 ID_FABRICANT = 0xC200
 _GRAINE = bytes((0x43, 0x41, 0x52))
+_GRAINE_V3 = bytes((0xC2, 0xC3, 0xC4, 0xC5, 0xC6))
 _ENTETE = bytes((0x71, 0x0F, 0x55))
 _TABLE = bytes.fromhex(
     "f4a8a08c28ec44006c482498d49c0cac" "a4bccc8038e85c1c94b0c854340874f0"
@@ -43,15 +53,41 @@ def _blanchir(tampon: bytearray, debut: int, valeur: int) -> None:
             tampon[i] ^= c[0] << bit
 
 
-def trame_radio(donnees: bytes, decalage: int) -> bytes:
-    """24 octets à diffuser. `decalage` dépend du système (13 Apple, 15 sinon)."""
+def trame_radio(donnees: bytes, decalage: int, graine=_GRAINE, cle=0x26) -> bytes:
+    """24 octets (générations 1) ou 19 (génération 3) à diffuser. `decalage` dépend du système (13 Apple, 15 sinon)."""
     t = bytearray(decalage)
-    t += bytes(_miroir(b, 8) for b in _ENTETE + bytes(reversed(_GRAINE)))
+    t += bytes(_miroir(b, 8) for b in _ENTETE + bytes(reversed(graine)))
     t += donnees
-    t += _crc16(_GRAINE, donnees).to_bytes(2, "little")
+    t += _crc16(graine, donnees).to_bytes(2, "little")
     _blanchir(t, decalage + len(_ENTETE), 0x3F)
-    _blanchir(t, 0, 0x26)
+    _blanchir(t, 0, cle)
     return bytes(t[decalage:])
+
+
+def lire_trame(trame: bytes, decalage: int):
+    """Inverse de trame_radio : les 16 octets utiles, ou None si ce n'en est pas une."""
+    if len(trame) < 24:
+        return None
+    t = bytearray(decalage) + bytearray(trame[:24])
+    _blanchir(t, 0, 0x26)          # un XOR : l'appliquer deux fois l'annule
+    _blanchir(t, decalage + 3, 0x3F)
+    donnees = bytes(t[decalage + 6:decalage + 22])
+    return donnees if trame_radio(donnees, decalage) == bytes(trame[:24]) else None
+
+
+def trame_v3(donnees: bytes, decalage: int) -> bytes:
+    return trame_radio(donnees, decalage, _GRAINE_V3, 0x25)
+
+
+def lire_v3(trame: bytes):
+    """Les 9 octets d'un message d'iPhone de génération 3, ou None."""
+    if len(trame) < 19:
+        return None
+    t = bytearray(13) + bytearray(trame[:19])
+    _blanchir(t, 0, 0x25)
+    _blanchir(t, 16, 0x3F)
+    d = bytes(t[21:30])
+    return d if trame_v3(d, 13) == bytes(trame[:19]) else None
 
 
 def chiffrer(d: bytearray) -> None:
@@ -124,6 +160,35 @@ class VoitureV2:
         t[7] ^= t[10]
         t[8] ^= t[10]
         return bytes(t)
+
+
+APPEL_V3 = bytes.fromhex("a50e0783000000005c")
+_COMMANDE_V3 = bytes.fromhex("7d0e0783")
+
+
+class VoitureV3:
+    generation = 3
+
+    def __init__(self, adresse: bytes):
+        self.adresse, self.id_app = bytes(adresse), b""
+
+    @property
+    def nom(self):
+        return "CaDA " + self.adresse.hex("-")
+
+    def encoder(self, gaz, direction, av=False, ar=False, connexion=False) -> bytes:
+        v, d = (min(7, round(abs(x) * 7)) for x in (gaz, direction))
+        commande = (v | (8 if gaz > 0 else 0)) << 4 | d | (8 if direction <= 0 else 0)
+        return _COMMANDE_V3 + self.adresse + bytes((commande, 0x72))
+
+
+def reponse_v3(annonce: bytes):
+    """Voiture de génération 3 qui répond à un appel ou à une commande, ou None."""
+    m = bytes(annonce)
+    fins = {b"\xf0\xff\x5c": b"\x0e\xa5", b"\xf0\xff\x72": b"\x0e\x7d"}
+    if len(m) == 11 and m[3:6] == b"\x0e\x07\x83" and fins.get(m[:3]) == m[9:] and any(m[6:9]):
+        return VoitureV3(m[6:9])
+    return None
 
 
 def reconnaitre(annonce: bytes, id_app: bytes):
