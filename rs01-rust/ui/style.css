@@ -76,5 +76,36 @@ label.mesure{grid-template-columns:1fr auto}
 #modes button[aria-checked=true]{background:var(--encre);color:var(--papier)}
 #aide{list-style:none;padding:10px 14px;justify-self:end;background:var(--papier);border-radius:8px;font-size:14px;display:grid;gap:5px}
 kbd{font:600 13px Saira,system-ui,sans-serif;background:#e6e2d6;border-radius:3px;padding:1px 6px}
+#atelier{position:fixed;left:24px;top:112px;bottom:24px;width:392px;background:var(--papier);border-radius:8px;padding:16px;z-index:3;display:flex;flex-direction:column;gap:10px}
+#atelier button{background:#e6e2d6;padding:8px 12px}
+#atelier select,#atelier input{font:inherit;color:inherit;background:#fff;border:1px solid #9a978d;border-radius:4px;padding:4px 6px}
+.choixProg{display:flex;gap:6px}
+.choixProg select{flex:1;min-width:0}
+#progNom{font-weight:600}
+#palette{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#atelier #palette button{padding:6px 10px;text-align:left;touch-action:none;cursor:grab}
+#palette button::before,.tete::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--ton);margin-right:8px;flex:none}
+.avancer,.reculer{--ton:#1f6fb8}.gauche,.droite{--ton:#d9591a}.attendre{--ton:#7a7d84}.repeter{--ton:#1d7a46}
+.pile{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
+#pile{flex:1;min-height:90px;overflow:auto;padding:3px}
+.tete{display:flex;align-items:center;gap:6px;background:#fff;border-radius:6px;padding:6px 6px 6px 10px;cursor:grab;touch-action:none;box-shadow:0 0 0 1px var(--filet)}
+.tete::before{margin-right:2px}
+.tete .nom{font-weight:600;margin-right:auto}
+#atelier .tete select{min-width:0;padding:4px 2px}
+#atelier .tete input{width:58px;text-align:right}
+#atelier .tete button.oter{background:none;padding:0 6px;font-size:20px;line-height:1;color:var(--gris)}
+#atelier .tete button.oter:hover{color:#b3261e}
+.corps{margin:6px 0 0 14px;padding:0 0 4px 10px;border-left:3px solid #1d7a46;min-height:38px}
+.vide{color:var(--gris);font-size:14px;padding:8px 4px}
+.pris{opacity:.4}
+.encours>.tete{background:var(--jaune)}
+.repere{height:4px;border-radius:2px;background:var(--encre)}
+.repere~.vide,.pile:has(>.repere)>.vide{display:none}
+.fantome{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:var(--encre);color:var(--papier);font-weight:600;padding:6px 12px;border-radius:6px}
+#progInfo{font-size:14px;color:var(--gris);min-height:1.35em}
+.lancer{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+#atelier .lancer .principal{background:var(--encre)}
+#atelier .lancer button{padding:11px 12px}
+.atelier #tableau{display:none}
 @media(max-width:1000px){#aide{display:none}#tableau{grid-template-columns:auto 1fr;gap:14px;padding:12px}}
 @media(max-width:640px){#tableau{grid-template-columns:1fr}#touches{justify-self:center}h1{font-size:28px}header{inset:12px 12px auto}#reglages{right:12px;left:12px;width:auto}}

@@ -12,6 +12,8 @@ pub enum Ordre {
     Commander { vitesse: i8, direction: i8 },
     /// Données « fabricant » d'une annonce reçue.
     Annonce(Vec<u8>),
+    /// Ce que la voiture annonce d'elle-même : nom, et si elle accepte une vraie connexion.
+    Fiche { nom: Option<String>, connectable: Option<bool> },
     /// Liste de services 16 bits reçue, à plat : la façon d'émettre d'un iPhone.
     Services(Vec<u8>),
     Quitter,
@@ -35,6 +37,7 @@ pub trait Radio {
 pub enum Nouvelle {
     Etat { statut: &'static str, message: String },
     Journal { ligne: String },
+    Fiche { texte: String },
 }
 
 #[derive(Clone, Copy)]
@@ -77,12 +80,13 @@ pub struct Pilote<R: Radio, F: Fn(Nouvelle)> {
     dernier_envoi: Instant,
     reponse: Option<(Adresse, Instant)>,
     telephone: bool,
+    fiche: String,
 }
 
 impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
     pub fn new(radio: R, durees: Durees, dire: F) -> Self {
         let t = Instant::now();
-        Pilote { radio, dire, durees, phase: Phase::Repos, voulu: (0, 0), vu: t, envoye: None, dernier_envoi: t, reponse: None, telephone: false }
+        Pilote { radio, dire, durees, phase: Phase::Repos, voulu: (0, 0), vu: t, envoye: None, dernier_envoi: t, reponse: None, telephone: false, fiche: String::new() }
     }
 
     /// Tourne jusqu'à `Quitter`, ou jusqu'à la disparition de l'autre bout du canal.
@@ -124,6 +128,20 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
             Ordre::Annonce(d) => {
                 if let Some(a) = reponse(&d) {
                     self.reponse = Some((a, Instant::now()));
+                }
+            }
+            Ordre::Fiche { nom, connectable } => {
+                let nom = nom.map_or("sans nom".into(), |n| format!("sous le nom « {n} »"));
+                let suite = match connectable {
+                    Some(true) => "Elle dit accepter une vraie connexion Bluetooth.",
+                    Some(false) => "Elle refuse toute vraie connexion : elle écoute et répond, c'est tout.",
+                    None => "Elle ne dit pas si elle accepte une vraie connexion.",
+                };
+                let texte = format!("La voiture s'annonce {nom}. {suite}");
+                if texte != self.fiche {
+                    self.noter(texte.clone());
+                    (self.dire)(Nouvelle::Fiche { texte: texte.clone() });
+                    self.fiche = texte;
                 }
             }
             Ordre::Services(d) => self.telephone |= vient_du_telephone(&d),

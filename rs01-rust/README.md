@@ -24,10 +24,22 @@ La première fois prend quelques minutes. Le script crée `Pilote RS01.app` et l
 | Espace | arrêt |
 | 1 à 4 | Débutant, Ville, Sport, Course |
 | G | garage : modèle, couleurs, numéro |
+| P | programmer des trajets |
 | L, C, R | phares à l'écran, caméra, retour au départ |
 
 N'ouvre pas la version Python et celle-ci en même temps : la voiture recevrait
 deux pilotes.
+
+## Programmer
+
+Touche P, ou bouton « Programmer ». Clique sur un bloc ou glisse-le dans la pile ; un bloc
+déposé dans « Répéter » est répété. Le trajet prévu s'affiche en pointillés. « Simuler »
+ne fait bouger que l'écran, « Lancer sur la voiture » envoie vraiment les ordres.
+Espace, Échap ou une touche de conduite arrête tout.
+
+Le programme reste dans le Mac, qui envoie les ordres un par un. La voiture ne renvoie pas
+sa position : les distances viennent de tes mesures et l'erreur grandit à chaque bloc.
+Chronomètre un demi-tour de chaque côté (« Mesurer le braquage ») pour des virages justes.
 
 ## Mesurer
 
@@ -48,6 +60,7 @@ demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle l
 - `src/pilote.rs` : appel, conduite, arrêts de sécurité
 - `src/radio_mac.rs` : CoreBluetooth
 - `src/fenetre.rs`, `src/donnees.rs` : fenêtre, menus, réglages
+- `ui/programme.js` : les blocs et leur traduction en ordres
 - `ui/` : l'interface ; `ui/carrosseries.js` contient les modèles et les palettes
 - `cargo test` : les tests
 

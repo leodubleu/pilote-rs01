@@ -4,12 +4,13 @@
 //! liste d'identifiants de services 16 bits : les octets partent dans l'air au même endroit.
 
 use crate::pilote::{EtatRadio, Ordre, Radio};
+use crate::protocole::reponse;
 use dispatch2::{DispatchQueue, DispatchRetained};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
 use objc2_core_bluetooth::{
-    CBAdvertisementDataManufacturerDataKey, CBAdvertisementDataServiceUUIDsKey, CBCentralManager,
+    CBAdvertisementDataIsConnectable, CBAdvertisementDataLocalNameKey, CBAdvertisementDataManufacturerDataKey, CBAdvertisementDataServiceUUIDsKey, CBCentralManager,
     CBCentralManagerDelegate, CBCentralManagerScanOptionAllowDuplicatesKey, CBManagerState,
     CBPeripheral, CBPeripheralManager, CBPeripheralManagerDelegate, CBUUID,
 };
@@ -39,7 +40,15 @@ define_class!(
             // SAFETY: ces clés sont des constantes de CoreBluetooth.
             let (fabricant, services) = unsafe { (CBAdvertisementDataManufacturerDataKey, CBAdvertisementDataServiceUUIDsKey) };
             if let Some(d) = donnees.objectForKey(fabricant).and_then(|o| o.downcast::<NSData>().ok()) {
-                let _ = self.ivars().send(Ordre::Annonce(d.to_vec()));
+                let octets = d.to_vec();
+                if reponse(&octets).is_some() {
+                    // SAFETY: ces clés sont des constantes de CoreBluetooth.
+                    let (cle_nom, cle_connexion) = unsafe { (CBAdvertisementDataLocalNameKey, CBAdvertisementDataIsConnectable) };
+                    let nom = donnees.objectForKey(cle_nom).and_then(|o| o.downcast::<NSString>().ok()).map(|n| n.to_string());
+                    let connectable = donnees.objectForKey(cle_connexion).and_then(|o| o.downcast::<NSNumber>().ok()).map(|n| n.as_bool());
+                    let _ = self.ivars().send(Ordre::Fiche { nom, connectable });
+                }
+                let _ = self.ivars().send(Ordre::Annonce(octets));
             }
             if let Some(liste) = donnees.objectForKey(services).and_then(|o| o.downcast::<NSArray>().ok()) {
                 if liste.count() >= 10 {

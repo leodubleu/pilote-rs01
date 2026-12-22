@@ -18,6 +18,7 @@
   </div>
   <div class="actions">
     <button id="connexion" class="principal">Connecter la voiture</button>
+    <button id="ouvrirAtelier" aria-expanded="false" aria-controls="atelier">Programmer</button>
     <button id="ouvrirGarage" aria-expanded="false" aria-controls="garage">Garage</button>
     <button id="ouvrirReglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
   </div>
@@ -39,7 +40,7 @@
   </details>
   <details>
     <summary>Mesurer le braquage</summary>
-    <p class="aide">Pose la voiture au sol et marque le milieu de ses roues arrière. ▶ la fait tourner à fond, au cran le plus lent. Appuie sur Espace quand elle a fait demi-tour, puis mesure l'écart entre les deux positions.</p>
+    <p class="aide">Pose la voiture au sol et marque le milieu de ses roues arrière. ▶ la fait tourner à fond, au cran le plus lent. Appuie sur Espace quand elle a fait demi-tour, puis mesure l'écart entre les deux positions. La durée du demi-tour est notée toute seule : elle règle les virages du mode programmation.</p>
     <p id="consigneB" role="status">Connecte la voiture pour commencer.</p>
     <label class="mesure">Entre les axes des roues avant et arrière <span><input type="number" id="br_empattement" min="1" max="100" step="any"> cm</span></label>
     <div class="mesure"><button id="tourG" disabled aria-label="Demi-tour à gauche">▶</button> Écart à gauche <span><input type="number" id="br_g" min="1" max="1000" step="any" aria-label="Écart à gauche en cm"> cm</span><output id="angle_g"></output></div>
@@ -47,6 +48,7 @@
   </details>
   <details>
     <summary>Journal Bluetooth</summary>
+    <p id="fiche" class="aide">Connecte la voiture pour voir ce qu'elle annonce.</p>
     <pre id="lignes" tabindex="0"></pre>
     <button id="copierJournal">Copier le journal</button>
   </details>
@@ -59,6 +61,22 @@
   <p class="intitule">Couleurs <span id="nomCouleur"></span></p>
   <div id="couleurs" role="radiogroup" aria-label="Couleurs"></div>
   <label class="intitule numero">Numéro <input type="text" id="no" inputmode="numeric" maxlength="2"></label>
+</section>
+
+<section id="atelier" hidden aria-label="Programmation">
+  <div class="choixProg">
+    <select id="progs" aria-label="Programme"></select>
+    <button id="progNeuf">Nouveau</button>
+    <button id="progOter">Supprimer</button>
+  </div>
+  <input type="text" id="progNom" maxlength="40" aria-label="Nom du programme" spellcheck="false">
+  <div id="palette" aria-label="Blocs à ajouter"></div>
+  <div id="pile" class="pile"></div>
+  <p id="progInfo" role="status"></p>
+  <div class="lancer">
+    <button id="simuler">Simuler</button>
+    <button id="lancer" class="principal" disabled>Lancer sur la voiture</button>
+  </div>
 </section>
 
 <div id="tableau">
@@ -80,6 +98,7 @@
     <li><kbd>Espace</kbd> arrêt</li>
     <li><kbd>1</kbd> à <kbd>4</kbd> mode</li>
     <li><kbd>L</kbd> phares <kbd>C</kbd> caméra <kbd>R</kbd> recentrer <kbd>G</kbd> garage</li>
+    <li><kbd>P</kbd> programmer</li>
   </ul>
 </div>
 <script type="module" src="app.js"></script>
