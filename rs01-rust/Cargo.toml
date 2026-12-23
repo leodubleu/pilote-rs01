@@ -1,6 +1,6 @@
 [package]
 name = "pilote-rs01"
-version = "1.0.0"
+version = "2.3.0"
 edition = "2021"
 description = "Pilote une voiture CaDA RS.01 en Bluetooth depuis un Mac"
 license = "MIT"

@@ -10,6 +10,7 @@
 </head>
 <body>
 <canvas id="scene" aria-label="Vue 3D de la voiture"></canvas>
+<canvas id="plan" class="panneau fondu" inert aria-label="Plan du circuit"></canvas>
 
 <header>
   <div>
@@ -21,6 +22,7 @@
     <button data-aller="menu">Menu</button>
     <button data-aller="conduite">Conduire</button>
     <button data-aller="atelier">Programmer</button>
+    <button data-aller="editeur">Circuits</button>
     <button data-aller="garage">Garage</button>
     <button id="ouvrirReglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
   </div>
@@ -30,7 +32,8 @@
   <h2>Où rouler ?</h2>
   <div id="cartes" role="radiogroup" aria-label="Carte"></div>
   <button class="principal grand" data-aller="conduite">Conduire</button>
-  <div class="deux">
+  <div class="trois">
+    <button data-aller="editeur">Créer un circuit</button>
     <button data-aller="atelier">Programmer</button>
     <button data-aller="garage">Garage</button>
   </div>
@@ -44,6 +47,16 @@
   <p class="aide">Si la voiture tire d'un côté en ligne droite, décale le curseur du côté opposé.</p>
   <label class="case"><input type="checkbox" id="invGaz"> Inverser avant et arrière</label>
   <label class="case"><input type="checkbox" id="invDir"> Inverser gauche et droite</label>
+  <h3>Jeu</h3>
+  <label class="case"><input type="checkbox" id="fantome"> Rouler contre le fantôme du record</label>
+  <label class="case"><input type="checkbox" id="sons"> Sons</label>
+  <label class="ligne">Volume <input type="range" id="volume" min="0" max="100" step="5"></label>
+  <p class="aide">Manette : <span id="manette">Aucune. Branche-la, puis appuie sur un de ses boutons.</span></p>
+  <button id="effacerRecord" class="doux">Effacer le record de ce circuit</button>
+  <details>
+    <summary>Commandes de la manette</summary>
+    <p class="aide">Gâchettes : avancer et reculer. Stick gauche ou croix : tourner. B : arrêt. A : phares. Y : caméra. X : recommencer. LB et RB : mode. Start : menu. Noms des boutons d'une manette Xbox.</p>
+  </details>
   <details>
     <summary>Mesurer les vitesses</summary>
     <p class="aide">Pose la voiture au sol, repère son avant. ▶ la fait rouler 1 s, puis 2 s depuis le même départ. Note les deux distances en cm : la différence donne la vraie vitesse. Espace arrête tout.</p>
@@ -101,6 +114,43 @@
   </div>
 </section>
 
+<section id="editeur" class="panneau" inert aria-label="Éditeur de circuits">
+  <div class="choixProg">
+    <select id="circuits" aria-label="Circuit"></select>
+    <button id="edNeuf">Nouveau</button>
+    <button id="edCopier">Copier</button>
+  </div>
+  <input type="text" id="edNom" maxlength="40" aria-label="Nom du circuit" spellcheck="false">
+  <div id="outils" role="radiogroup" aria-label="Outil">
+    <button role="radio" data-o="modifier">Modifier</button>
+    <button role="radio" data-o="dessiner">Dessiner</button>
+    <button role="radio" data-o="cone">Cône</button>
+    <button role="radio" data-o="muret">Muret</button>
+    <button role="radio" data-o="pneus">Pneus</button>
+  </div>
+  <p class="aide">Modifier : tire un point, ou clique sur la route pour en ajouter un. Dessiner : trace une boucle d'un seul geste. Un carreau fait 50 cm.</p>
+  <div id="edPoint" hidden>
+    <b id="edQuoi"></b>
+    <button id="edDepart">Départ ici</button>
+    <button id="edTourner">Tourner</button>
+    <button id="edEnlever">Enlever</button>
+  </div>
+  <p id="edInfo" role="status"></p>
+  <div class="deux">
+    <button id="edAnnuler" disabled>Annuler</button>
+    <button id="edSens">Inverser le sens</button>
+    <button id="edVider">Ôter les obstacles</button>
+    <button id="edOter">Supprimer</button>
+  </div>
+  <button id="edEssayer" class="principal grand">Essayer</button>
+</section>
+
+<div id="chrono" hidden>
+  <div class="tour"><span id="temps">0,00</span><span id="ecart"></span></div>
+  <p><span id="recordInfo"></span><span id="dernierInfo"></span></p>
+  <p id="annonce" role="status" hidden></p>
+</div>
+
 <div id="tableau" class="panneau bas" inert>
   <div id="touches" aria-label="Commandes">
     <button data-t="haut" aria-label="Avancer">Z</button>
@@ -119,8 +169,9 @@
     <li><kbd>ZQSD</kbd> ou <kbd>↑←↓→</kbd> conduire</li>
     <li><kbd>Espace</kbd> arrêt</li>
     <li><kbd>1</kbd> à <kbd>4</kbd> mode</li>
-    <li><kbd>L</kbd> phares <kbd>C</kbd> caméra <kbd>R</kbd> recentrer <kbd>G</kbd> garage</li>
-    <li><kbd>P</kbd> programmer <kbd>M</kbd> menu</li>
+    <li><kbd>L</kbd> phares <kbd>C</kbd> caméra <kbd>R</kbd> recommencer <kbd>G</kbd> garage</li>
+    <li><kbd>P</kbd> programmer <kbd>M</kbd> menu <kbd>E</kbd> circuits</li>
+    <li><kbd>F</kbd> fantôme <kbd>N</kbd> sons</li>
   </ul>
 </div>
 <pre id="debug" hidden></pre>

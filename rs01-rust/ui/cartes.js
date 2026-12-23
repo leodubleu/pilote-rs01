@@ -1,6 +1,7 @@
 // Les lieux, à l'échelle de la voiture (1 unité = 1 cm). Chacun est bâti à l'ouverture et
 // libéré quand on le quitte. Un obstacle : { x, z, l, p, a, h, y } (boîte tournée de `a`) ou { x, z, r, h, y }.
 import * as THREE from 'three';
+import { OBJETS, PISTE, peindreHerbe, peindreRoute, tracerCourbe } from './circuits.js';
 
 function toile(l, h, dessin, repete) {
   const c = document.createElement('canvas'); c.width = l; c.height = h;
@@ -147,56 +148,50 @@ function maison() {
   return { ...o, depart: { x: 35, z: 25, cap: -Math.PI / 2 }, vue: [16, 22], ciel: 0xd8cdbb, brume: [900, 2600], limite: 460, soleil: [60, 150, 40] };
 }
 
-/* ---------- Le circuit : un tapis posé sur le parquet ---------- */
-const L = 520, H = 340;
-const PISTE = [[-190, -60], [-150, -115], [-40, -120], [30, -80], [110, -118], [200, -85], [205, 10], [140, 50], [170, 105], [90, 125], [10, 70], [-70, 60], [-110, 120], [-195, 95]];
-function circuit() {
-  const o = atelier(), { obstacles, poser } = o;
-  const courbe = new THREE.CatmullRomCurve3(PISTE.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+/* ---------- Le circuit : un tapis posé sur le parquet ----------
+   Sans argument, celui d'origine. Avec un circuit dessiné dans l'éditeur, le tapis prend sa taille. */
+function circuit(perso) {
+  const o = atelier(), { obstacles, poser } = o, courbe = tracerCourbe(perso?.points || PISTE);
+  let [cx, cz, L, H] = [0, 0, 520, 340];
+  if (perso) {
+    const p = [...courbe.getSpacedPoints(200).map(q => [q.x, q.z]), ...perso.objets.map(q => [q.x, q.z])], xs = p.map(q => q[0]), zs = p.map(q => q[1]);
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; L = x1 - x0 + 110; H = z1 - z0 + 110;
+  }
   o.sol(parquet(3000, 3000), 0, 0, 3000, 3000, -.4);
-  const E = 4;                                 // pixels par cm
-  const tapis = toile(L * E, H * E, g => {
-    g.scale(E, E);
-    g.fillStyle = '#7f9c6c'; g.fillRect(0, 0, L, H);
-    g.fillStyle = '#87a474';
-    for (let x = 0; x < L; x += 40) g.fillRect(x, 0, 20, H);
-    g.translate(L / 2, H / 2);
-    const pts = courbe.getSpacedPoints(400);
-    const trait = (w, c, tirets = []) => {
-      g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p.x, p.z)); g.closePath();
-      g.lineWidth = w; g.strokeStyle = c; g.setLineDash(tirets); g.lineJoin = 'round'; g.stroke();
-    };
-    trait(58, '#f3f0e6'); trait(58, '#c8372d', [9, 9]); trait(52, '#f3f0e6'); trait(50, '#4a4d52');
-    trait(.9, '#e9e6da', [9, 11]);
-    const p = courbe.getPointAt(0), t = courbe.getTangentAt(0);          // ligne de départ
-    g.setLineDash([]); g.translate(p.x, p.z); g.rotate(Math.atan2(t.z, t.x));
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 10; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#1a1b1d'; g.fillRect(16 + i * 5, -25 + j * 5, 5, 5); }
-  });
+  const E = Math.min(4, 4096 / Math.max(L, H));                              // pixels par cm
+  const tapis = toile(Math.round(L * E), Math.round(H * E), g => { g.scale(E, E); g.translate(L / 2 - cx, H / 2 - cz); peindreHerbe(g, cx - L / 2, cz - H / 2, L, H); peindreRoute(g, courbe); });
   const m = new THREE.Mesh(new THREE.BoxGeometry(L, .4, H), [0, 0, 1, 0, 0, 0].map(h => new THREE.MeshStandardMaterial(h ? { map: tapis, roughness: .95 } : { color: 0x57704a })));
-  m.position.y = -.2; m.receiveShadow = true;
+  m.position.set(cx, -.2, cz); m.receiveShadow = true;
   o.groupe.add(m);
 
-  const orange = o.mat(0xf0561d, .4), blanc = o.mat(0xf5f3ec, .4), couleurs = [o.mat(0xc8372d, .35), o.mat(0xf5f3ec, .35)];
+  const orange = o.mat(0xf0561d, .4), blanc = o.mat(0xf5f3ec, .4), rouge = o.mat(0xc8372d, .35), creme = o.mat(0xf5f3ec, .35), gomme = o.mat(0x1b1c1f, .9);
   const cone = new THREE.ConeGeometry(1.5, 5, 24), bague = new THREE.CylinderGeometry(.72, .98, .9, 24), socle = new THREE.BoxGeometry(4, .5, 4);
-  const brique = new THREE.BoxGeometry(6.4, 2.9, 3.2), plot = new THREE.CylinderGeometry(.5, .5, .4, 14);
-  for (let i = 0; i < 28; i++) {
-    const u = i / 28, p = courbe.getPointAt(u), t = courbe.getTangentAt(u), cote = i % 2 ? 1 : -1;
-    const x = p.x - t.z * 36 * cote, z = p.z + t.x * 36 * cote, a = -Math.atan2(t.z, t.x);
-    if (courbe.getSpacedPoints(200).some(q => Math.hypot(q.x - x, q.z - z) < 32)) continue;
-    if (i % 4 < 2) { poser(socle, orange, x, .25, z, a); poser(cone, orange, x, 3, z); poser(bague, blanc, x, 3.1, z); obstacles.push({ x, z, r: 2, h: 5, y: 0 }); }
+  const brique = new THREE.BoxGeometry(6.4, 2.9, 3.2), plot = new THREE.CylinderGeometry(.5, .5, .4, 14), pneu = new THREE.TorusGeometry(3.2, 1.5, 12, 28).rotateX(Math.PI / 2);
+  const objet = ({ t, x, z, a }) => {
+    if (t === 'cone') { poser(socle, orange, x, .25, z, a); poser(cone, orange, x, 3, z); poser(bague, blanc, x, 3.1, z); obstacles.push({ x, z, r: OBJETS.cone.r, h: 5, y: 0 }); }
+    else if (t === 'pneus') { for (let k = 0; k < 3; k++) poser(pneu, gomme, x + (k % 2) * .3, 1.5 + k * 2.7, z); obstacles.push({ x, z, r: OBJETS.pneus.r, h: 8.4, y: 0 }); }
     else {
+      const c = Math.cos(a), s = -Math.sin(a);
       for (let k = -2; k <= 2; k++) {
-        const bx = x + t.x * k * 6.5, bz = z + t.z * k * 6.5;
-        poser(brique, couleurs[(k + 2) % 2], bx, 1.45, bz, a);
-        for (const d of [-1.6, 1.6]) poser(plot, couleurs[(k + 2) % 2], bx + t.x * d, 3.05, bz + t.z * d);
+        const bx = x + c * k * 6.5, bz = z + s * k * 6.5, teinte = k % 2 ? creme : rouge;
+        poser(brique, teinte, bx, 1.45, bz, a);
+        for (const d of [-1.6, 1.6]) poser(plot, teinte, bx + c * d, 3.05, bz + s * d);
       }
-      obstacles.push({ x, z, l: 32.4, p: 3.2, a, h: 3.3, y: 0 });
+      obstacles.push({ x, z, l: OBJETS.muret.l, p: OBJETS.muret.p, a, h: 3.3, y: 0 });
     }
+  };
+  if (perso) perso.objets.forEach(objet);
+  else for (let i = 0; i < 28; i++) {
+    const u = i / 28, p = courbe.getPointAt(u), t = courbe.getTangentAt(u), cote = i % 2 ? 1 : -1;
+    const x = p.x - t.z * 36 * cote, z = p.z + t.x * 36 * cote;
+    if (courbe.getSpacedPoints(200).some(q => Math.hypot(q.x - x, q.z - z) < 32)) continue;
+    objet({ t: i % 4 < 2 ? 'cone' : 'muret', x, z, a: -Math.atan2(t.z, t.x) });
   }
   const d = courbe.getPointAt(0), tan = courbe.getTangentAt(0);
   return {
-    ...o, depart: { x: d.x, z: d.z, cap: Math.atan2(tan.x, tan.z) }, ciel: 0xe4d8c4, brume: [260, 900], limite: 1100, soleil: [50, 110, -45],
-    hauteur: (x, z) => (Math.abs(x) < L / 2 && Math.abs(z) < H / 2 ? 0 : -.4),
+    ...o, courbe, depart: { x: d.x, z: d.z, cap: Math.atan2(tan.x, tan.z) }, ciel: 0xe4d8c4, brume: [260, 900], limite: 1100, soleil: [50, 110, -45],
+    hauteur: (x, z) => (Math.abs(x - cx) < L / 2 && Math.abs(z - cz) < H / 2 ? 0 : -.4),
   };
 }
 
@@ -224,12 +219,13 @@ function garage() {
 }
 
 export const CARTES = {
-  circuit: { nom: 'Circuit', texte: 'Le tapis de course', batir: circuit },
+  circuit: { nom: 'Circuit', texte: 'Le tapis de course', batir: () => circuit() },
   maison: { nom: 'Maison', texte: 'Salon, cuisine, chambre', batir: maison },
   vierge: { nom: 'Vierge', texte: 'Sol gradué, sans obstacle', batir: vierge },
 };
-export function batir(nom) {
-  const c = nom === 'garage' ? garage() : CARTES[nom].batir();
+/** `perso` : le circuit dessiné, pour un lieu qui n'est pas dans CARTES. */
+export function batir(nom, perso) {
+  const c = nom === 'garage' ? garage() : perso ? circuit(perso) : CARTES[nom].batir();
   return {
     hauteur: () => 0, vue: [21, 9], ...c, nom,
     liberer() {

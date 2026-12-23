@@ -1624,7 +1624,7 @@ dependencies = [
 
 [[package]]
 name = "pilote-rs01"
-version = "1.0.0"
+version = "2.3.0"
 dependencies = [
  "dispatch2",
  "include_dir",

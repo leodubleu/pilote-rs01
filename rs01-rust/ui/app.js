@@ -4,6 +4,11 @@ import { creerVoiture } from './voiture.js';
 import { batir, CARTES, repousser, vueLibre } from './cartes.js';
 import { CARROSSERIES, PALETTES } from './carrosseries.js';
 import { EXEMPLES, creerEditeur, nettoyer, tracer, traduire } from './programme.js';
+import { OBJETS, circuitNeuf, copier, empreinte, nettoyerCircuits, vignette } from './circuits.js';
+import { creerChrono, ecart, formater, lireTrace, nettoyerRecords } from './chrono.js';
+import { creerPlan } from './editeur.js';
+import { creerManette } from './manette.js';
+import { creerSons } from './sons.js';
 import { envoyer, garder, demarrer } from './liaison.js';
 
 const $ = id => document.getElementById(id);
@@ -23,6 +28,7 @@ const ORIGINE = {
   braquage: { empattement: 12.3, g: '', d: '', tg: 0, td: 0 },                  // cm, et durée d'un demi-tour en s
   skin: { modele: 'gt', palette: 'jaune', no: '01' },
   prog: { actif: 0, liste: EXEMPLES },
+  circuits: [], records: {}, jeu: { fantome: true, sons: true, volume: 50 },
   carte: 'circuit', debug: { infos: false, zones: false },
 };
 let reg = structuredClone(ORIGINE);
@@ -76,7 +82,7 @@ function afficherReglages() {
 $('trim').oninput = e => { reg.trim = +e.target.value; afficherReglages(); enregistrer(); };
 $('invGaz').onchange = e => { reg.invGaz = e.target.checked; enregistrer(); };
 $('invDir').onchange = e => { reg.invDir = e.target.checked; enregistrer(); };
-$('defaut').onclick = () => { reg = { ...structuredClone(ORIGINE), mesures: reg.mesures, braquage: reg.braquage, skin: reg.skin, prog: reg.prog, carte: reg.carte, debug: reg.debug }; afficherReglages(); enregistrer(); };
+$('defaut').onclick = () => { reg = { ...structuredClone(ORIGINE), mesures: reg.mesures, braquage: reg.braquage, skin: reg.skin, prog: reg.prog, carte: reg.carte, circuits: reg.circuits, records: reg.records, jeu: reg.jeu, debug: reg.debug }; afficherReglages(); enregistrer(); };
 function montrerPanneau(id, oui) { $(id).classList.toggle('ouvert', oui); $(id).inert = !oui; }
 function ouvrirReglages(oui) { montrerPanneau('reglages', oui); $('ouvrirReglages').setAttribute('aria-expanded', oui); }
 $('ouvrirReglages').onclick = () => ouvrirReglages(!$('reglages').classList.contains('ouvert'));
@@ -182,15 +188,26 @@ $('dbgEnvoyer').onclick = e => {
 const CODES = { KeyW: 'haut', KeyA: 'gauche', KeyS: 'bas', KeyD: 'droite', ArrowUp: 'haut', ArrowLeft: 'gauche', ArrowDown: 'bas', ArrowRight: 'droite' };
 const appuis = { haut: new Set(), bas: new Set(), gauche: new Set(), droite: new Set() };
 let phares = false, camera_ = 0, frein = false;
+const enConduite = f => () => { if (ecran === 'conduite') f(); };
+// Boutons de la manette : A phares, Y caméra, X recommencer, LB et RB mode, Start menu.
+const manette = creerManette({
+  0: enConduite(() => { phares = !phares; }), 3: enConduite(() => { camera_ = (camera_ + 1) % 3; }), 2: enConduite(() => recentrer()),
+  4: enConduite(() => choisirMode(Math.max(0, reg.mode - 1))), 5: enConduite(() => choisirMode(Math.min(3, reg.mode + 1))),
+  9: () => aller(ecran === 'conduite' ? 'menu' : 'conduite'),
+});
+let pad = { nom: '', x: 0, y: 0, frein: false };
+const sons = creerSons();
 const touches = Object.fromEntries([...document.querySelectorAll('#touches button')].map(b => [b.dataset.t, b]));
 const montrer = () => { for (const t in appuis) touches[t].classList.toggle('actif', appuis[t].size > 0); };
 function toutLacher() {
   arreterTest();
   for (const s of Object.values(appuis)) s.clear();
+  manette.retenir(); pad = { nom: pad.nom, x: 0, y: 0, frein: false };
   frein = false; montrer();
 }
 
 addEventListener('keydown', e => {
+  sons.reveiller();
   if (prog && !e.metaKey && (CODES[e.code] || ['Space', 'Escape'].includes(e.code))) { arreterProgramme('Arrêté.'); e.preventDefault(); return; }
   if (e.code === 'Escape') {
     if (test) arreterTest();
@@ -199,6 +216,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.target.matches?.('input[type=number], input[type=text], select, .tete')) return;
+  if (ecran === 'editeur') {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { plan.annuler(); e.preventDefault(); return; }
+    if (e.code === 'Delete' || e.code === 'Backspace') { plan.oter(); e.preventDefault(); return; }
+    if (e.code === 'KeyR' && !e.metaKey) { plan.tourner(15); return; }
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return toutLacher();   // macOS perd les relâchements avec Cmd
   const reglette = e.target.type === 'range' && e.code.startsWith('Arrow');
   const t = CODES[e.code];
@@ -209,10 +231,13 @@ addEventListener('keydown', e => {
   if (chiffre) choisirMode(chiffre[1] - 1);
   else if (e.code === 'KeyL') phares = !phares;
   else if (e.code === 'KeyC') camera_ = (camera_ + 1) % 3;
-  else if (e.code === 'KeyR') recentrer();
+  else if (e.code === 'KeyR' && ecran !== 'editeur') recentrer();
   else if (e.code === 'KeyG') aller('garage');
   else if (e.code === 'KeyP') aller('atelier');
   else if (e.code === 'KeyM') aller('menu');
+  else if (e.code === 'KeyE') aller('editeur');
+  else if (e.code === 'KeyF') { reg.jeu.fantome = !reg.jeu.fantome; afficherJeu(); enregistrer(); }
+  else if (e.code === 'KeyN') { reg.jeu.sons = !reg.jeu.sons; afficherJeu(); enregistrer(); }
 });
 addEventListener('keyup', e => {
   const t = CODES[e.code];
@@ -263,17 +288,20 @@ const vers = (v, cible, pas) => v + borner(cible - v, -pas, pas);
 function conduire(dt) {
   if (prog) return suivreProgramme(dt);
   const max = reg.max[reg.mode] / CRANS;
-  const y = frein ? 0 : (appuis.haut.size > 0) - (appuis.bas.size > 0);
-  const x = (appuis.droite.size > 0) - (appuis.gauche.size > 0);
+  const arret = frein || pad.frein;
+  const y = arret ? 0 : (appuis.haut.size > 0) - (appuis.bas.size > 0) || pad.y;
+  const x = (appuis.droite.size > 0) - (appuis.gauche.size > 0) || pad.x;
+  // La gâchette dose entre le premier cran qui roule et la vitesse max du mode.
+  const mini = PREMIER / CRANS, dose = Math.sign(y) * (mini + (max - mini) * Math.abs(y));
   // Montée des gaz progressive, coupure immédiate.
   gaz = test ? (test.roule ? test.cran / CRANS : 0)
-    : y === 0 || y * gaz < 0 ? 0 : borner(vers(Math.abs(gaz) < PREMIER / CRANS ? y * PREMIER / CRANS : gaz, y * max, dt * 1.6), -max, max);
+    : y === 0 || y * gaz < 0 ? 0 : borner(vers(Math.abs(gaz) < mini ? Math.sign(y) * mini : gaz, dose, dt * 1.6), -max, max);
   direction = vers(direction, test ? test.volant : x, dt * 7);
 
   const cible = Math.sign(gaz) * kmh(Math.abs(gaz) * CRANS) * 27.78;     // cm/s
   const avant = vitesse;
-  freine = (gaz === 0 && Math.abs(vitesse) > 4) || frein;
-  vitesse += (cible - vitesse) * (1 - Math.exp(-dt * (frein ? 11 : gaz ? 5 : 3.5)));
+  freine = (gaz === 0 && Math.abs(vitesse) > 4) || arret;
+  vitesse += (cible - vitesse) * (1 - Math.exp(-dt * (arret ? 11 : gaz ? 5 : 3.5)));
   if (!gaz && Math.abs(vitesse) < .3) vitesse = 0;
   const tourne = vitesse / (reg.braquage.empattement || 12.3) * Math.tan(-direction * angleMax(direction));
   cap += tourne * dt;
@@ -294,6 +322,7 @@ function heurter() {
   for (const cote of [6, -6]) {
     const p = repousser(carte.obstacles, position.x + Math.sin(cap) * cote, position.z + Math.cos(cap) * cote, 4.3);
     if (!p) continue;
+    if (!choc && Math.abs(vitesse) > 12) sons.choc(borner(Math.abs(vitesse) / 120, 0, 1));
     choc = true; position.x += p[0]; position.z += p[1];
     const n = Math.hypot(...p) || 1, face = -(p[0] * Math.sin(cap) + p[1] * Math.cos(cap)) / n * Math.sign(vitesse);
     if (face > 0) vitesse *= Math.max(0, 1 - face * 1.05);
@@ -338,17 +367,19 @@ let origineProg = { x: 0, z: 0, cap: 0 };
 let capCam = 0, pret = false, vol = null, decal = 0, tour = 2.4;
 
 /* ---------- Cartes ---------- */
-let carte = null, zones = null;
+let carte = null, zones = null, chrono = null;
 function charger(nom, pose) {
   carte?.liberer();
-  carte = batir(nom); scene.add(carte.groupe);
+  carte = batir(nom, reg.circuits.find(c => 'perso:' + c.id === nom)); scene.add(carte.groupe);
   scene.background = new THREE.Color(carte.ciel);
   scene.fog = new THREE.Fog(carte.ciel, ...carte.brume);
-  dessinerZones(); placer(pose || carte.depart);
+  chrono = carte.courbe ? creerChrono(carte.courbe) : null;
+  dessinerZones(); placer(pose || carte.depart); chargerFantome();
 }
 function placer({ x, z, cap: c }) {
   position.set(x, 0, z); cap = capCam = c; vitesse = 0; pret = false;
   origineProg = { x, z, cap: c };
+  chrono?.remettre();
 }
 function recentrer() { placer(carte.depart); if (ecran === 'atelier') verifierProgramme(); }
 function dessinerZones() {
@@ -363,6 +394,69 @@ function dessinerZones() {
   }
   scene.add(zones);
 }
+
+/* ---------- Chrono, record et fantôme ----------
+   Seulement en simulation : la vraie voiture ne renvoie pas sa position. */
+const circuitActuel = () => reg.circuits.find(c => 'perso:' + c.id === reg.carte);
+function record() { const r = reg.records[reg.carte]; return r && r.empreinte === empreinte(circuitActuel()) ? r : null; }
+let fantome = null, annonce = 0;
+function chargerFantome() {
+  fantome?.detruire(); fantome = null;
+  const r = carte?.courbe && reg.jeu.fantome && record();
+  if (!r) return;
+  fantome = creerVoiture({ ...r.skin, faisceaux: false });
+  fantome.racine.traverse(o => {
+    o.castShadow = o.receiveShadow = false;
+    for (const m of [o.material].flat()) if (m) { m.transparent = true; m.opacity = .32; }
+  });
+  fantome.racine.visible = false; scene.add(fantome.racine);
+}
+const enCourse = () => chrono && ecran === 'conduite' && statut !== 'connecte' && !prog && !test;
+function chronometrer(dt) {
+  const actif = enCourse(), r = actif && record();
+  $('chrono').hidden = !actif;
+  if (!actif) { if (fantome) fantome.racine.visible = false; return; }
+  const evenement = chrono.avancer(position.x, position.z, cap, dt), e = chrono.etat;
+  if (evenement === 'depart') { sons.depart(); annonce = 0; }
+  else if (evenement) {
+    const mieux = !r || evenement.ms < r.ms;
+    $('annonce').textContent = mieux ? (r ? `Record battu de ${formater(r.ms - evenement.ms)} s !` : 'Premier temps enregistré !') : `${formater(evenement.ms)}, à ${formater(evenement.ms - r.ms)} du record`;
+    $('annonce').className = mieux ? 'record' : ''; annonce = performance.now() + 3500;
+    if (mieux) {
+      reg.records[reg.carte] = { ms: evenement.ms, mode: MODES[reg.mode].nom, empreinte: empreinte(circuitActuel()), skin: { ...reg.skin }, trace: evenement.trace };
+      sons.record(); enregistrer(); chargerFantome(); afficherJeu();
+    } else sons.tour();
+  }
+  const q = fantome && e.enTour && lireTrace(record().trace, e.temps);
+  if (fantome) {
+    fantome.racine.visible = !!q;
+    if (q) { fantome.racine.position.set(q[0], carte.hauteur(q[0], q[1]), q[1]); fantome.racine.rotation.y = q[2]; }
+  }
+  $('temps').textContent = formater(e.enTour ? e.temps * 1000 : 0);
+  const d = r && e.enTour && !e.horsPiste ? ecart(r.trace, e.fait, e.temps) : null;
+  $('ecart').textContent = d === null || Math.abs(d) >= 100 ? '' : `${d < 0 ? '-' : '+'}${formater(Math.abs(d) * 1000)}`;
+  $('ecart').className = d < 0 ? 'devant' : 'derriere';
+  $('recordInfo').textContent = r ? `Record ${formater(r.ms)}, ${r.mode}` : 'Pas encore de record';
+  $('dernierInfo').textContent = e.dernier ? `Dernier ${formater(e.dernier)}` : '';
+  $('annonce').hidden = !e.horsPiste && performance.now() > annonce;
+  if (e.horsPiste) { $('annonce').textContent = 'Hors piste : reviens où tu es sorti, ou R pour recommencer'; $('annonce').className = ''; annonce = 0; }
+}
+function afficherJeu() {
+  const { fantome: f, sons: s, volume } = reg.jeu;
+  $('fantome').checked = f; $('sons').checked = s; $('volume').value = volume; $('volume').disabled = !s;
+  sons.regler(s, volume / 100);
+  if (carte && !!fantome !== !!(f && carte.courbe && record())) chargerFantome();
+  $('effacerRecord').disabled = !record();
+  $('effacerRecord').textContent = 'Effacer le record de ce circuit';
+}
+$('fantome').onchange = e => { reg.jeu.fantome = e.target.checked; afficherJeu(); enregistrer(); };
+$('sons').onchange = e => { reg.jeu.sons = e.target.checked; sons.reveiller(); afficherJeu(); enregistrer(); };
+$('volume').oninput = e => { reg.jeu.volume = +e.target.value; sons.regler(reg.jeu.sons, reg.jeu.volume / 100); enregistrer(); };
+$('effacerRecord').onclick = e => {
+  if (!e.currentTarget.textContent.startsWith('Vraiment')) { e.currentTarget.textContent = 'Vraiment effacer ?'; return; }
+  delete reg.records[reg.carte]; chargerFantome(); afficherJeu(); enregistrer();
+};
+addEventListener('pointerdown', () => sons.reveiller());
 
 /* ---------- Garage ---------- */
 const nomFichier = (m, p) => `${m}-${p}`;
@@ -550,7 +644,7 @@ for (const [id, reel] of [['simuler', false], ['lancer', true]]) $(id).onclick =
 
 /* ---------- Écrans : menu, conduite, garage, atelier ----------
    Dans un même lieu la caméra vole d'un point à l'autre ; d'un lieu à l'autre, un voile passe. */
-const DECALAGE = { menu: 196, garage: 176, atelier: 208, conduite: 0 };
+const DECALAGE = { menu: 196, garage: 176, atelier: 208, conduite: 0, editeur: 190 };
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const attendre = ms => new Promise(f => setTimeout(f, calme.matches ? 0 : ms));
 let precedent = 'menu', voyage = false, poseAvant = null;
@@ -566,10 +660,12 @@ function afficherEcran() {
   document.body.dataset.ecran = ecran;
   montrerPanneau('menu', ecran === 'menu'); montrerPanneau('garage', ecran === 'garage');
   montrerPanneau('atelier', ecran === 'atelier'); montrerPanneau('tableau', ecran === 'conduite');
+  montrerPanneau('editeur', ecran === 'editeur'); montrerPanneau('plan', ecran === 'editeur');
   for (const b of document.querySelectorAll('header [data-aller]')) b.setAttribute('aria-pressed', b.dataset.aller === ecran);
   pointilles.visible = ecran === 'atelier';
   scene.fog = ecran === 'atelier' ? null : new THREE.Fog(carte.ciel, ...carte.brume);
   if (ecran === 'garage') afficherGarage();
+  if (ecran === 'editeur') ouvrirEditeur();
   if (ecran === 'atelier') { origineProg = { x: position.x, z: position.z, cap }; choisirProgramme(reg.prog.actif); }
   if (ecran === 'menu') tour = cap + .7;
 }
@@ -580,10 +676,14 @@ async function aller(vers) {
   gaz = vitesse = direction = 0;
   if (ecran === 'menu' || ecran === 'conduite') precedent = ecran;
   const quitteGarage = ecran === 'garage';
-  if (vers === 'garage') poseAvant = { x: position.x, z: position.z, cap };
+  if (vers === 'garage') poseAvant = circuitTouche ? null : { x: position.x, z: position.z, cap };
   const basculer = () => { ecran = vers; afficherEcran(); };
-  if (vers === 'garage' || quitteGarage) await changerLieu(vers === 'garage' ? 'garage' : reg.carte, vers === 'garage' ? null : poseAvant, basculer);
-  else {
+  if ((vers === 'garage' || quitteGarage) && !(ecran === 'editeur' && circuitTouche)) await changerLieu(vers === 'garage' ? 'garage' : reg.carte, vers === 'garage' ? null : poseAvant, basculer);
+  else if (ecran === 'editeur' && circuitTouche) {
+    // Le plan a changé : on rebâtit le lieu avec le nouveau tracé.
+    reg.carte = 'perso:' + circuitOuvert.id; circuitTouche = false; listerCartes(); enregistrer();
+    await changerLieu(vers === 'garage' ? 'garage' : reg.carte, null, basculer);
+  } else {
     if (!calme.matches) vol = { t: 0, p: camera.position.clone(), r: regard.clone() };
     pret = false; capCam = cap; basculer();
   }
@@ -596,13 +696,72 @@ async function choisirCarte(nom) {
   voyage = false;
 }
 function afficherCartes() { for (const b of $('cartes').children) b.setAttribute('aria-checked', b.dataset.c === reg.carte); }
-for (const [c, { nom, texte }] of Object.entries(CARTES)) {
-  const b = document.createElement('button');
-  b.dataset.c = c; b.setAttribute('role', 'radio');
-  b.innerHTML = `<img alt="" src="vignettes/${c}.jpg" width="112" height="70"><span>${nom}<small>${texte}</small></span>`;
-  b.onclick = () => choisirCarte(c);
-  $('cartes').append(b);
+const images_ = new Map();                    // empreinte du tracé -> petite image
+function listerCartes() {
+  const carteBouton = (c, nom, texte, image) => {
+    const b = document.createElement('button'), i = new Image(112, 70), t = document.createElement('span'), p = document.createElement('small');
+    b.dataset.c = c; b.setAttribute('role', 'radio'); i.alt = ''; i.src = image; t.textContent = nom; p.textContent = texte; t.append(p);
+    b.append(i, t); b.onclick = () => choisirCarte(c);
+    return b;
+  };
+  $('cartes').replaceChildren(...Object.entries(CARTES).map(([c, { nom, texte }]) => carteBouton(c, nom, texte, `vignettes/${c}.jpg`)),
+    ...reg.circuits.map(c => {
+      const e = empreinte(c);
+      if (!images_.has(e)) images_.set(e, vignette(c));
+      const r = reg.records['perso:' + c.id];
+      return carteBouton('perso:' + c.id, c.nom, r?.empreinte === e ? `Record ${formater(r.ms)}` : 'Ton circuit', images_.get(e));
+    }));
+  afficherCartes();
 }
+listerCartes();
+
+/* ---------- Éditeur de circuits ---------- */
+let circuitOuvert = null, circuitTouche = false;
+const plan = creerPlan({
+  toile: $('plan'), panneau: () => Math.min(400, innerWidth * .46), rayon: () => Math.max(rayon(-1), rayon(1)),
+  change({ long, serres, annulable, court }) {
+    $('edAnnuler').disabled = !annulable;
+    if (court) { $('edInfo').textContent = 'Tracé trop court : garde le bouton enfoncé et fais une boucle.'; return; }
+    $('edInfo').textContent = `Un tour fait ${enKmh(long / 100)} m.${serres ? ' En rose, des virages trop serrés pour la voiture.' : ''}`;
+    if (annulable) { circuitTouche = true; enregistrer(); }
+  },
+  choisi(s) {
+    $('edPoint').hidden = !s; if (!s) return;
+    const point = s.point !== undefined;
+    $('edQuoi').textContent = point ? (s.point ? 'Point de la route' : 'Départ') : OBJETS[s.objet.t].nom;
+    $('edDepart').hidden = !point || !s.point; $('edTourner').hidden = point || s.objet.t !== 'muret';
+  },
+});
+function ouvrirEditeur() {
+  if (!reg.circuits.length) { reg.circuits.push(circuitNeuf('Mon circuit')); circuitTouche = true; enregistrer(); }
+  ouvrirCircuit(circuitActuel() || reg.circuits.find(c => c === circuitOuvert) || reg.circuits[0]);
+}
+function ouvrirCircuit(c) {
+  circuitOuvert = c;
+  $('circuits').replaceChildren(...reg.circuits.map(k => new Option(k.nom || 'Sans nom', k.id))); $('circuits').value = c.id;
+  $('edNom').value = c.nom; $('edOter').textContent = 'Supprimer';
+  plan.ouvrir(c);
+}
+function choisirOutil(o) { plan.outil(o); for (const b of $('outils').children) b.setAttribute('aria-checked', b.dataset.o === o); }
+for (const b of $('outils').children) b.onclick = () => { b.blur(); choisirOutil(b.dataset.o); };
+choisirOutil('modifier');
+$('circuits').onchange = e => { ouvrirCircuit(reg.circuits.find(c => c.id === e.target.value)); circuitTouche = true; };
+$('edNom').oninput = e => { circuitOuvert.nom = e.target.value; $('circuits').selectedOptions[0].text = e.target.value || 'Sans nom'; circuitTouche = true; enregistrer(); };
+const ajouterCircuit = c => { if (reg.circuits.length >= 60) return; reg.circuits.push(c); ouvrirCircuit(c); circuitTouche = true; enregistrer(); $('edNom').select(); };
+$('edNeuf').onclick = () => ajouterCircuit(circuitNeuf(`Circuit ${reg.circuits.length + 1}`));
+$('edCopier').onclick = () => ajouterCircuit(copier(circuitOuvert, `${circuitOuvert.nom} (copie)`.slice(0, 40)));
+$('edOter').onclick = e => {
+  const b = e.currentTarget;
+  if (b.textContent === 'Supprimer') { b.textContent = 'Vraiment ?'; setTimeout(() => { b.textContent = 'Supprimer'; }, 2500); return; }
+  delete reg.records['perso:' + circuitOuvert.id];
+  reg.circuits = reg.circuits.filter(c => c !== circuitOuvert);
+  if (!reg.circuits.length) reg.circuits.push(circuitNeuf('Mon circuit'));
+  circuitTouche = true; ouvrirCircuit(reg.circuits[0]); enregistrer();
+};
+for (const [id, f] of [['edAnnuler', () => plan.annuler()], ['edSens', () => plan.inverser()], ['edVider', () => plan.viderObjets()], ['edEnlever', () => plan.oter()], ['edTourner', () => plan.tourner(15)], ['edDepart', () => plan.departIci()]])
+  $(id).onclick = e => { e.currentTarget.blur(); f(); };
+$('edEssayer').onclick = () => { circuitTouche ||= reg.carte !== 'perso:' + circuitOuvert.id; aller('conduite'); };
+
 for (const b of document.querySelectorAll('[data-aller]')) b.onclick = () => aller(b.dataset.aller);
 // Au garage, on fait tourner le plateau à la souris.
 let prisePlateau = null;
@@ -661,7 +820,14 @@ function ajuster() {
 addEventListener('resize', ajuster);
 
 function pas(dt) {
+  const p = manette.lire();
+  if (p.nom !== pad.nom) $('manette').textContent = p.nom ? `Reliée : ${p.nom.replace(/\s*\(.*$/, '')}` : 'Aucune. Branche-la, puis appuie sur un de ses boutons.';
+  if ((p.x || p.y || p.frein) && prog) arreterProgramme('Arrêté.');
+  pad = ecran === 'conduite' && !test ? p : { nom: p.nom, x: 0, y: 0, frein: false };
   conduire(dt);
+  chronometrer(dt);
+  const roule = ecran === 'conduite' || prog, crisse = roule ? borner(Math.abs(direction) * Math.abs(vitesse) / 110 - .35, 0, 1) + (freine && Math.abs(vitesse) > 25 ? .5 : 0) : 0;
+  sons.rouler(roule ? vitesse : 0, roule ? Math.abs(gaz) : 0, borner(crisse, 0, 1));
   if (Math.max(Math.abs(position.x), Math.abs(position.z)) > carte.limite && ecran === 'conduite') recentrer();
   voiture.racine.position.copy(position);
   voiture.racine.position.y = carte.hauteur(position.x, position.z);
@@ -696,14 +862,14 @@ setInterval(() => {
     `programme   ${prog ? `étape ${prog.i + 1}/${traduit.etapes.length}${prog.reel ? ', voiture' : ', simulation'}` : 'arrêté'}`,
   ].join('\n');
 }, 250);
-charger(reg.carte); ajuster(); afficherCartes(); afficherDebug();
+charger(reg.carte); ajuster(); afficherCartes(); afficherJeu(); afficherDebug();
 ecran = 'menu'; afficherEcran(); decal = visee();
 let avantT = performance.now();
 rendu.setAnimationLoop(t => {
   const dt = borner((t - avantT) / 1000, .001, .05); avantT = t;
   images++;
   pas(dt);
-  rendu.render(scene, camera);
+  if (ecran !== 'editeur') rendu.render(scene, camera);
 });
 
 /* ---------- Démarrage ---------- */
@@ -713,15 +879,18 @@ function recevoirDonnees(lues) {
     const liste = Array.isArray(lues.prog?.liste) ? lues.prog.liste.map(p => ({ nom: String(p?.nom ?? '').slice(0, 40), blocs: nettoyer(p?.blocs) })) : [];
     reg.prog = liste.length ? { liste, actif: liste[lues.prog.actif] ? lues.prog.actif : 0 } : structuredClone(ORIGINE.prog);
     if (!Array.isArray(reg.max) || reg.max.length !== 4) reg.max = [...ORIGINE.max];
-    if (!Object.hasOwn(CARTES, reg.carte)) reg.carte = 'circuit';
+    reg.circuits = nettoyerCircuits(lues.circuits); reg.records = nettoyerRecords(lues.records);
+    reg.jeu = { ...ORIGINE.jeu, ...lues.jeu };
+    if (!Object.hasOwn(CARTES, reg.carte) && !circuitActuel()) reg.carte = 'circuit';
     reg.debug = { ...ORIGINE.debug, ...lues.debug };
     if (!CARROSSERIES[reg.skin.modele]) reg.skin.modele = 'gt';
     if (!PALETTES[reg.skin.palette]) reg.skin.palette = 'jaune';
   }
   for (const id of ['empattement', 'g', 'd']) $('br_' + id).value = reg.braquage[id];
   remplir.forEach(f => f());
-  afficherReglages(); afficherBraquage(); changerSkin({}); afficherDebug(); afficherCartes();
+  afficherReglages(); afficherBraquage(); changerSkin({}); afficherDebug(); listerCartes();
   if (carte.nom !== reg.carte && ecran !== 'garage') { charger(reg.carte); afficherEcran(); } else dessinerZones();
+  chargerFantome(); afficherJeu();
   requestAnimationFrame(() => $('voile').classList.remove('ouvert'));
 }
 demarrer({ etat: afficherStatut, journal: m => noter(m.ligne), fiche: m => { $('fiche').textContent = m.texte; }, donnees: m => recevoirDonnees(m.donnees) });

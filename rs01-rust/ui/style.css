@@ -111,16 +111,41 @@ kbd{font:600 13px Saira,system-ui,sans-serif;background:#e6e2d6;border-radius:3p
 .panneau.ouvert{opacity:1;visibility:visible;transform:none;transition-delay:.06s,.06s,0s}
 #voile{position:fixed;inset:0;background:var(--papier);opacity:0;pointer-events:none;transition:opacity .24s;z-index:2}
 #voile.ouvert{opacity:1}
+#plan{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.panneau.fondu{transform:none}
+#editeur{position:fixed;left:24px;top:112px;width:360px;max-height:calc(100% - 136px);overflow:auto;background:var(--papier);border-radius:8px;padding:16px;z-index:3;display:grid;gap:10px}
+#editeur button:not(.principal),.doux{background:#e6e2d6;padding:8px 12px}
+#editeur select,#editeur input{font:inherit;color:inherit;background:#fff;border:1px solid #9a978d;border-radius:4px;padding:4px 6px}
+#edNom{font-weight:600}
+#outils{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#outils button{grid-column:span 2}
+#outils button:nth-child(-n+2){grid-column:span 3}
+#editeur #outils [aria-checked=true]{background:var(--jaune)}
+#edPoint{display:flex;gap:6px;align-items:center}
+#edPoint b{margin-right:auto}
+#edInfo{font-weight:600}
+#editeur .grand{font-size:18px;padding:12px}
+#chrono{position:fixed;top:84px;left:50%;transform:translateX(-50%);background:var(--papier);border-radius:8px;padding:8px 18px 9px;text-align:center;min-width:250px;pointer-events:none}
+.tour{display:flex;justify-content:center;align-items:baseline;gap:12px;font-variant-numeric:tabular-nums}
+#temps{font-size:38px;font-weight:700;line-height:1.05}
+#ecart{font-size:20px;font-weight:700}
+#ecart:empty{display:none}
+.devant{color:#1d7a46}.derriere{color:#b3261e}
+#chrono p{font-size:14px;color:var(--gris);display:flex;gap:14px;justify-content:center}
+#chrono #annonce{margin:6px -10px 0;padding:4px 10px;border-radius:4px;background:var(--encre);color:var(--papier);font-weight:600}
+#chrono #annonce.record{background:var(--jaune);color:var(--encre);font-size:16px}
 #menu{position:fixed;left:24px;top:112px;width:368px;max-height:calc(100% - 136px);overflow:auto;background:var(--papier);border-radius:8px;padding:18px;z-index:3;display:grid;gap:10px}
 #menu h2{font-size:20px}
-#cartes{display:grid;gap:6px}
+#cartes{display:grid;gap:6px;max-height:max(180px,calc(100vh - 350px));overflow:auto}
 #cartes button{display:flex;align-items:center;gap:14px;padding:0 12px 0 0;text-align:left;background:#e6e2d6;overflow:hidden}
 #cartes img{display:block;width:112px;height:70px;object-fit:cover}
 #cartes small{display:block;font-weight:400;font-size:14px}
 #cartes button[aria-checked=true]{background:var(--jaune)}
 #menu .grand{font-size:20px;padding:14px;margin-top:6px}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.deux button{background:#e6e2d6}
+.deux button,.trois button{background:#e6e2d6}
+.trois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trois button:first-child{grid-column:1/-1}
 header [aria-pressed=true]{background:var(--jaune)}
 [data-ecran=menu] header [data-aller]{display:none}
 #reglages h3{font-size:15px;margin:14px 0 6px}
@@ -132,5 +157,6 @@ header [aria-pressed=true]{background:var(--jaune)}
 #debug{position:fixed;right:24px;top:84px;background:#15171ad9;color:var(--papier);font:12px/1.55 ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:6px;pointer-events:none;z-index:2}
 [data-ecran=conduite] #debug{right:auto;left:24px;top:116px}
 @media(prefers-reduced-motion:reduce){.panneau,#voile{transition:none}}
+@media(max-width:1180px){header button{padding:8px 9px;font-size:14px}.actions{gap:5px}#statut{font-size:14px;white-space:nowrap}#chrono{top:92px}[data-ecran=conduite] #statut:not(.connecte):not(.erreur):not(.recherche){display:none}}
 @media(max-width:1000px){#aide{display:none}#tableau{grid-template-columns:auto 1fr;gap:14px;padding:12px}}
-@media(max-width:640px){#tableau{grid-template-columns:1fr}#touches{justify-self:center}h1{font-size:28px}header{inset:12px 12px auto}#reglages{right:12px;left:12px;width:auto}}
+@media(max-width:640px){#statut{white-space:normal}#tableau{grid-template-columns:1fr}#touches{justify-self:center}h1{font-size:28px}header{inset:12px 12px auto}#reglages{right:12px;left:12px;width:auto}}

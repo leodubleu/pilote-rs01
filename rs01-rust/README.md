@@ -26,11 +26,32 @@ La première fois prend quelques minutes. Le script crée `Pilote RS01.app` et l
 | G | garage : modèle, couleurs, numéro |
 | M | menu : choix de la carte |
 | P | programmer des trajets |
+| E | créer des circuits |
+| F, N | fantôme, sons |
 | Échap | retour |
 | L, C, R | phares à l'écran, caméra, retour au départ |
 
 N'ouvre pas la version Python et celle-ci en même temps : la voiture recevrait
 deux pilotes.
+
+## Créer un circuit
+
+Touche E. « Dessiner » trace la boucle d'un seul geste ; « Modifier » déplace les points, et un
+clic sur la route en ajoute un. Cônes, murets et pneus se posent d'un clic (R tourne un muret,
+Suppr enlève, Cmd + Z annule). Le rose signale un virage trop serré pour la voiture.
+
+## Chrono et fantôme
+
+Le chrono part au passage de la ligne. Il faut suivre la route : couper ou rouler à l'envers ne
+compte pas. Le meilleur tour devient un fantôme. Un record ne vaut que pour un tracé donné :
+si la piste change, il ne compte plus. Tout ceci n'existe qu'en simulation, car la vraie
+voiture ne renvoie pas sa position.
+
+## Manette
+
+Gâchettes : avancer et reculer, en dosant. Stick gauche ou croix : tourner. B : arrêt. A : phares.
+Y : caméra. X : recommencer. LB, RB : mode. Start : menu. Après un arrêt ou si la manette se
+débranche, la voiture s'arrête et il faut tout relâcher avant de repartir.
 
 ## Les cartes
 
@@ -76,6 +97,8 @@ demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle l
 - `src/radio_mac.rs` : CoreBluetooth
 - `src/fenetre.rs`, `src/donnees.rs` : fenêtre, menus, réglages
 - `ui/cartes.js` : les lieux, les obstacles et les chocs
+- `ui/circuits.js`, `ui/editeur.js` : tracés, dessin, éditeur
+- `ui/chrono.js` : tours, record, fantôme ; `ui/manette.js`, `ui/sons.js`
 - `ui/programme.js` : les blocs et leur traduction en ordres
 - `ui/` : l'interface ; `ui/carrosseries.js` contient les modèles et les palettes
 - `cargo test` : les tests

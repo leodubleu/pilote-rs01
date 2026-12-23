@@ -16,5 +16,6 @@ Les deux ont leur propre README.
 | v2.0 | Appli Mac en Rust, garage, mesure du braquage |
 | v2.1 | Mode programmation par blocs |
 | v2.2 | Menu, cartes circuit, maison et vierge, chocs, débogage |
+| v2.3 | Éditeur de circuits, chrono et fantôme, manette, sons |
 
-Revenir à une version : `git checkout v2.1`. Retour à la dernière : `git checkout main`.
+Revenir à une version : `git checkout v2.2`. Retour à la dernière : `git checkout main`.
