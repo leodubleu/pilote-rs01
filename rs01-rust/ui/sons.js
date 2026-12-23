@@ -59,3 +59,5 @@ export function creerSons() {
     record() { [523, 659, 784, 1047].forEach((h, i) => note(h, i * .1, i === 3 ? .5 : .16, .18)); },
   };
 }
+
+export const sons = creerSons();

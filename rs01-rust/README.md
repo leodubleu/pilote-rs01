@@ -96,12 +96,19 @@ demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle l
 - `src/pilote.rs` : appel, conduite, arrêts de sécurité
 - `src/radio_mac.rs` : CoreBluetooth
 - `src/fenetre.rs`, `src/donnees.rs` : fenêtre, menus, réglages
-- `ui/cartes.js` : les lieux, les obstacles et les chocs
-- `ui/circuits.js`, `ui/editeur.js` : tracés, dessin, éditeur
-- `ui/chrono.js` : tours, record, fantôme ; `ui/manette.js`, `ui/sons.js`
-- `ui/programme.js` : les blocs et leur traduction en ordres
-- `ui/` : l'interface ; `ui/carrosseries.js` contient les modèles et les palettes
-- `cargo test` : les tests
+- `ui/app.js` : le démarrage et la boucle d'images ; `ui/base.js` : l'état partagé
+- `ui/donnees.js` : ce qui est enregistré ; `ui/mesures.js` : vitesses et braquage réels
+- `ui/commandes.js`, `ui/manette.js`, `ui/conduite.js`, `ui/connexion.js`, `ui/liaison.js` : du clavier à la voiture
+- `ui/scene.js`, `ui/cartes.js`, `ui/lieux.js` : la 3D, les décors, les obstacles et les chocs
+- `ui/ecrans.js`, `ui/garage.js`, `ui/reglages.js`, `ui/debogage.js` : les écrans et les panneaux
+- `ui/circuits.js`, `ui/editeur.js`, `ui/dessin.js` : tracés, plan, panneau de l'éditeur
+- `ui/chrono.js`, `ui/jeu.js`, `ui/sons.js` : tours, record, fantôme, sons
+- `ui/programme.js`, `ui/atelier.js` : les blocs, leur traduction en ordres, leur exécution
+- `ui/voiture.js`, `ui/carrosseries.js`, `ui/briques.js` : la voiture en briques, les modèles et les palettes
+- `cargo test` : les tests du protocole et des arrêts de sécurité
+- `npm test` : les tests de l'interface (Node 22.15 ou plus, rien à installer)
+
+GitHub lance les deux à chaque envoi, et compile en plus l'appli Mac sur `main`.
 
 Les modèles du garage sont des dessins originaux inspirés de grandes familles de
 voitures de course, pas des copies de voitures existantes. Seule l'image change :
