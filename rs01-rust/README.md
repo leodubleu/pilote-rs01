@@ -24,11 +24,26 @@ La première fois prend quelques minutes. Le script crée `Pilote RS01.app` et l
 | Espace | arrêt |
 | 1 à 4 | Débutant, Ville, Sport, Course |
 | G | garage : modèle, couleurs, numéro |
+| M | menu : choix de la carte |
 | P | programmer des trajets |
+| Échap | retour |
 | L, C, R | phares à l'écran, caméra, retour au départ |
 
 N'ouvre pas la version Python et celle-ci en même temps : la voiture recevrait
 deux pilotes.
+
+## Les cartes
+
+Circuit, maison ou sol vierge gradué tous les 10 cm. Sans voiture reliée, murs et meubles
+arrêtent la voiture à l'écran. Reliée, c'est la vraie voiture qui fait foi : l'écran ne la
+bloque pas, et ne sait rien des obstacles de ta pièce.
+
+Pour ajouter une carte : une fonction de plus dans `ui/cartes.js`, une ligne dans `CARTES`
+et une image `ui/vignettes/<nom>.jpg`.
+
+## Déboguer
+
+Réglages > Débogage : infos en direct, zones de choc, ordre brut d'une seconde, journal Bluetooth.
 
 ## Programmer
 
@@ -60,6 +75,7 @@ demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle l
 - `src/pilote.rs` : appel, conduite, arrêts de sécurité
 - `src/radio_mac.rs` : CoreBluetooth
 - `src/fenetre.rs`, `src/donnees.rs` : fenêtre, menus, réglages
+- `ui/cartes.js` : les lieux, les obstacles et les chocs
 - `ui/programme.js` : les blocs et leur traduction en ordres
 - `ui/` : l'interface ; `ui/carrosseries.js` contient les modèles et les palettes
 - `cargo test` : les tests

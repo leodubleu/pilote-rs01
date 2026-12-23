@@ -18,13 +18,25 @@
   </div>
   <div class="actions">
     <button id="connexion" class="principal">Connecter la voiture</button>
-    <button id="ouvrirAtelier" aria-expanded="false" aria-controls="atelier">Programmer</button>
-    <button id="ouvrirGarage" aria-expanded="false" aria-controls="garage">Garage</button>
+    <button data-aller="menu">Menu</button>
+    <button data-aller="conduite">Conduire</button>
+    <button data-aller="atelier">Programmer</button>
+    <button data-aller="garage">Garage</button>
     <button id="ouvrirReglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
   </div>
 </header>
 
-<aside id="reglages" hidden>
+<section id="menu" class="panneau ouvert" aria-label="Menu">
+  <h2>Où rouler ?</h2>
+  <div id="cartes" role="radiogroup" aria-label="Carte"></div>
+  <button class="principal grand" data-aller="conduite">Conduire</button>
+  <div class="deux">
+    <button data-aller="atelier">Programmer</button>
+    <button data-aller="garage">Garage</button>
+  </div>
+</section>
+
+<aside id="reglages" class="panneau droite" inert>
   <h2>Réglages</h2>
   <div id="limites"></div>
   <label class="ligne">Correction de trajectoire <output id="trimVal"></output>
@@ -47,7 +59,17 @@
     <div class="mesure"><button id="tourD" disabled aria-label="Demi-tour à droite">▶</button> Écart à droite <span><input type="number" id="br_d" min="1" max="1000" step="any" aria-label="Écart à droite en cm"> cm</span><output id="angle_d"></output></div>
   </details>
   <details>
-    <summary>Journal Bluetooth</summary>
+    <summary>Débogage</summary>
+    <label class="case"><input type="checkbox" id="dbgInfos"> Afficher les infos en direct</label>
+    <label class="case"><input type="checkbox" id="dbgZones"> Afficher les zones de choc</label>
+    <h3>Ordre brut, pendant 1 s</h3>
+    <div class="brut">
+      <label>Vitesse <input type="number" id="dbgV" min="-7" max="7" value="4"></label>
+      <label>Direction <input type="number" id="dbgD" min="-7" max="7" value="0"></label>
+      <button id="dbgEnvoyer" disabled>Envoyer</button>
+    </div>
+    <p id="dbgMsg" class="aide" role="status">De -7 à 7. Négatif : arrière ou gauche.</p>
+    <h3>Journal Bluetooth</h3>
     <p id="fiche" class="aide">Connecte la voiture pour voir ce qu'elle annonce.</p>
     <pre id="lignes" tabindex="0"></pre>
     <button id="copierJournal">Copier le journal</button>
@@ -55,7 +77,7 @@
   <button id="defaut">Remettre les valeurs d'origine</button>
 </aside>
 
-<section id="garage" hidden aria-label="Garage">
+<section id="garage" class="panneau" inert aria-label="Garage">
   <h2>Garage</h2>
   <div id="modeles" role="radiogroup" aria-label="Modèle"></div>
   <p class="intitule">Couleurs <span id="nomCouleur"></span></p>
@@ -63,7 +85,7 @@
   <label class="intitule numero">Numéro <input type="text" id="no" inputmode="numeric" maxlength="2"></label>
 </section>
 
-<section id="atelier" hidden aria-label="Programmation">
+<section id="atelier" class="panneau" inert aria-label="Programmation">
   <div class="choixProg">
     <select id="progs" aria-label="Programme"></select>
     <button id="progNeuf">Nouveau</button>
@@ -79,7 +101,7 @@
   </div>
 </section>
 
-<div id="tableau">
+<div id="tableau" class="panneau bas" inert>
   <div id="touches" aria-label="Commandes">
     <button data-t="haut" aria-label="Avancer">Z</button>
     <button data-t="gauche" aria-label="Gauche">Q</button>
@@ -98,9 +120,11 @@
     <li><kbd>Espace</kbd> arrêt</li>
     <li><kbd>1</kbd> à <kbd>4</kbd> mode</li>
     <li><kbd>L</kbd> phares <kbd>C</kbd> caméra <kbd>R</kbd> recentrer <kbd>G</kbd> garage</li>
-    <li><kbd>P</kbd> programmer</li>
+    <li><kbd>P</kbd> programmer <kbd>M</kbd> menu</li>
   </ul>
 </div>
+<pre id="debug" hidden></pre>
+<div id="voile" class="ouvert"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

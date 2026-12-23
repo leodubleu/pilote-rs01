@@ -15,9 +15,9 @@ const borner = (v, [a, b]) => Math.min(b, Math.max(a, v));
 const B = (t, n, plus) => ({ t, ...BLOCS[t].neuf, n, ...plus });
 
 export const EXEMPLES = [
+  { nom: 'Slalom', blocs: [B('repeter', 2, { blocs: [B('gauche', 45), B('droite', 90), B('gauche', 45)] })] },
   { nom: 'Carré', blocs: [B('repeter', 4, { blocs: [B('avancer', 40), B('droite', 90)] })] },
   { nom: 'Huit', blocs: [B('gauche', 360), B('droite', 360)] },
-  { nom: 'Slalom', blocs: [B('repeter', 2, { blocs: [B('gauche', 45), B('droite', 90), B('gauche', 45)] })] },
 ];
 
 /** Ne garde d'un fichier de réglages que des blocs valides. */

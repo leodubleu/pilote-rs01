@@ -34,6 +34,7 @@ fn servir(requete: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
         Some("html") => "text/html; charset=utf-8",
         Some("js") => "text/javascript",
         Some("css") => "text/css",
+        Some("jpg") => "image/jpeg",
         Some("woff2") => "font/woff2",
         _ => "text/plain; charset=utf-8",
     };
