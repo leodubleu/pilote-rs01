@@ -105,7 +105,7 @@ La suite : l'anglais, puis une version Windows si l'essai est bon.
 
 [leodubleu](https://github.com/leodubleu) et Claude (Anthropic).
 
-Le format des messages Bluetooth vient de [BrickController2](https://github.com/imurvai/brickcontroller2)
+Le format des messages Bluetooth vient de [BrickController2](https://github.com/vicocz/brickcontroller2)
 (licence MIT, [copie](rs01-rust/LICENCE-brickcontroller2.txt)). La 3D utilise three.js (MIT) et la police
 Saira (OFL).
 
