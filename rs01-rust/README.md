@@ -83,7 +83,7 @@ déposé dans « Répéter » est répété. Le trajet prévu s'affiche en point
 ne fait bouger que l'écran, « Lancer sur la voiture » envoie vraiment les ordres.
 Espace, Échap ou une touche de conduite arrête tout.
 
-Le programme reste dans le Mac, qui envoie les ordres un par un. La voiture ne renvoie pas
+Le programme reste dans l'ordinateur, qui envoie les ordres un par un. La voiture ne renvoie pas
 sa position : les distances viennent de tes mesures et l'erreur grandit à chaque bloc.
 Chronomètre un demi-tour de chaque côté (« Mesurer le braquage ») pour des virages justes.
 
@@ -118,7 +118,7 @@ demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle l
 - `cargo test` : les tests du protocole et des arrêts de sécurité
 - `npm test` : les tests de l'interface (Node 22.15 ou plus, rien à installer)
 
-GitHub lance les deux à chaque envoi, et compile en plus l'appli Mac sur `main`.
+GitHub lance les deux à chaque envoi, et fabrique en plus les applis Mac et Windows sur `main`.
 
 Les modèles du garage sont des dessins originaux inspirés de grandes familles de
 voitures de course, pas des copies de voitures existantes. Seule l'image change :
