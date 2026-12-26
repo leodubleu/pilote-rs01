@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pilote RS.01</title>
+<title>Pilobrik</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
@@ -14,7 +14,7 @@
 
 <header>
   <div>
-    <h1>RS.01</h1>
+    <h1>Pilobrik</h1>
     <p id="statut" role="status">Voiture non connectée : tu conduis en simulation</p>
   </div>
   <div class="actions">
@@ -47,6 +47,7 @@
   <p class="aide">Si la voiture tire d'un côté en ligne droite, décale le curseur du côté opposé.</p>
   <label class="case"><input type="checkbox" id="invGaz"> Inverser avant et arrière</label>
   <label class="case"><input type="checkbox" id="invDir"> Inverser gauche et droite</label>
+  <label class="ligne">Langue <select id="langue"><option value="fr">Français</option><option value="en">English</option></select></label>
   <h3>Jeu</h3>
   <label class="case"><input type="checkbox" id="fantome"> Rouler contre le fantôme du record</label>
   <label class="case"><input type="checkbox" id="sons"> Sons</label>
@@ -85,7 +86,9 @@
     <h3>Journal Bluetooth</h3>
     <p id="fiche" class="aide">Connecte la voiture pour voir ce qu'elle annonce.</p>
     <pre id="lignes" tabindex="0"></pre>
+    <p class="aide">Le journal ne contient que les échanges avec la voiture, pas les autres appareils autour.</p>
     <button id="copierJournal">Copier le journal</button>
+    <button id="exporterJournal">Exporter le journal</button>
   </details>
   <button id="defaut">Remettre les valeurs d'origine</button>
 </aside>

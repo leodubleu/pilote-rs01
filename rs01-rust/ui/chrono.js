@@ -1,5 +1,6 @@
 // Chronomètre un tour. La voiture doit suivre la route : couper ne fait pas avancer.
 import { LARGEUR, LIGNE } from './circuits.js';
+import { decimales } from './textes.js';
 
 const BORD = LARGEUR / 2 + 17;                 // au-delà, on ne compte plus l'avancée
 export const PAS_TRACE = .1, TRACE_MAX = 3000; // une position toutes les 0,1 s, 5 minutes au plus
@@ -52,7 +53,7 @@ export function creerChrono(courbe) {
 }
 export function formater(ms) {
   const c = Math.round(ms / 10), m = Math.floor(c / 6000);
-  return `${m ? `${m}:` : ''}${String(Math.floor(c / 100) % 60).padStart(m ? 2 : 1, '0')},${String(c % 100).padStart(2, '0')}`;
+  return `${m ? `${m}:` : ''}${decimales(`${String(Math.floor(c / 100) % 60).padStart(m ? 2 : 1, '0')}.${String(c % 100).padStart(2, '0')}`)}`;
 }
 /** Position du fantôme à l'instant `t` (s), ou null quand il a fini. */
 export function lireTrace(trace, t) {

@@ -41,11 +41,11 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: bash construire.sh --sans-ouvrir
       # ditto garde la signature et le droit d'exécution, que l'envoi direct du dossier perdrait.
-      - run: ditto -c -k --keepParent "Pilote RS01.app" Pilote-RS01-mac.zip
+      - run: ditto -c -k --keepParent "Pilobrik.app" Pilobrik-mac.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: Pilote-RS01-mac
-          path: rs01-rust/Pilote-RS01-mac.zip
+          name: Pilobrik-mac
+          path: rs01-rust/Pilobrik-mac.zip
           if-no-files-found: error
 
   windows:
@@ -63,19 +63,19 @@ jobs:
       - run: cargo build --release --locked
       - name: L'appli s'ouvre et reste ouverte
         run: |
-          $p = Start-Process target/release/pilote-rs01.exe -PassThru
+          $p = Start-Process target/release/pilobrik.exe -PassThru
           Start-Sleep 10
           $p.Refresh()
           if ($p.HasExited) { throw "Fermée toute seule, code $($p.ExitCode)" }
           "Fenêtre : $($p.MainWindowTitle)"
           Stop-Process $p
       - run: |
-          Copy-Item target/release/pilote-rs01.exe "Pilote RS01.exe"
-          Compress-Archive "Pilote RS01.exe", LICENCE-brickcontroller2.txt Pilote-RS01-windows.zip
+          Copy-Item target/release/pilobrik.exe Pilobrik.exe
+          Compress-Archive Pilobrik.exe, LICENCE-brickcontroller2.txt Pilobrik-windows.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: Pilote-RS01-windows
-          path: rs01-rust/Pilote-RS01-windows.zip
+          name: Pilobrik-windows
+          path: rs01-rust/Pilobrik-windows.zip
           if-no-files-found: error
 
   # Un brouillon : rien n'est visible tant qu'on ne clique pas sur « Publish release ».
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" Pilote-RS01-mac.zip Pilote-RS01-windows.zip
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" Pilobrik-mac.zip Pilobrik-windows.zip
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

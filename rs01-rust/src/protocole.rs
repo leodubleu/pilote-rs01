@@ -56,6 +56,11 @@ pub fn reponse(donnees: &[u8]) -> Option<Adresse> {
     }
 }
 
+/// Vrai pour l'annonce d'une CaDA plus ancienne, d'après BrickController2 : on ne sait pas la piloter.
+pub fn autre_generation(donnees: &[u8]) -> bool {
+    matches!(donnees, [0xF0, 0xFF, 0x75, ..] if donnees.len() == 18) || matches!(donnees, [0xAA, 0x11, 0x11, ..] if donnees.len() == 16)
+}
+
 fn blanchir(tampon: &mut [u8], cle: u8) {
     let mut c = [1, cle >> 5 & 1, cle >> 4 & 1, cle >> 3 & 1, cle >> 2 & 1, cle >> 1 & 1, cle & 1];
     for octet in tampon {
@@ -160,5 +165,9 @@ mod tests {
         assert_eq!(reponse(&hex("f0ff720e07833438070e7d")), Some(VOITURE));
         assert_eq!(reponse(&hex("f0ff720e07830000000e7d")), None);
         assert_eq!(reponse(&hex("4c001005")), None);
+        assert!(autre_generation(&hex("f0ff75503438070102030000000000000000")));
+        assert!(autre_generation(&hex("aa111100003438850000000000000000")));
+        assert!(!autre_generation(&hex("f0ff5c0e07833438070ea5")));
+        assert!(!autre_generation(&hex("4c001005")));
     }
 }

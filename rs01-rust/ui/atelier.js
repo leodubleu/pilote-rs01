@@ -9,6 +9,7 @@ import { toutLacher } from './commandes.js';
 import { commande, heurter } from './conduite.js';
 import { envoyer } from './liaison.js';
 import { creerEditeur, tracer, traduire } from './programme.js';
+import { t } from './textes.js';
 
 export const pointilles = new THREE.InstancedMesh(new THREE.CircleGeometry(.75, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 1500);
 pointilles.position.y = .3; pointilles.count = 0; pointilles.frustumCulled = false; pointilles.visible = false;
@@ -16,7 +17,7 @@ scene.add(pointilles);
 
 const JAUNE = new THREE.Color(0xffc800), ROSE = new THREE.Color(0xff2fa0);
 const enCours = () => reg.prog.liste[reg.prog.actif];
-const editeur = creerEditeur({ pile: $('pile'), palette: $('palette'), modes: MODES.map(m => m.nom), change: () => { verifierProgramme(); enregistrer(); } });
+const editeur = creerEditeur({ pile: $('pile'), palette: $('palette'), modes: MODES.map(m => t(m.nom)), change: () => { verifierProgramme(); enregistrer(); } });
 export function verifierProgramme() {
   let faux = '';
   try { etat.traduit = traduire(enCours().blocs, modele); } catch (e) {
@@ -27,7 +28,11 @@ export function verifierProgramme() {
   const points = tracer(etapes, etat.origineProg, rayon), saut = Math.max(1, Math.ceil(points.length / 1500));
   const choc = points.findIndex(([x, z]) => repousser(etat.carte.obstacles, x, z, 5));
   const cm = etapes.reduce((s, e) => s + Math.abs(e.ds), 0), virages = etapes.some(e => e.ds && e.volant);
-  $('progInfo').textContent = faux || (ms ? `Environ ${Math.round(ms / 1000)} s et ${enKmh(cm / 100)} m.${choc >= 0 ? ' Le trajet touche un obstacle, en rose.' : ''}${virages && !reg.braquage.tg && !reg.braquage.td ? ' Virages estimés : chronomètre un demi-tour dans Réglages > Mesurer le braquage.' : ''}` : 'Programme vide.');
+  $('progInfo').textContent = faux || (ms ? [
+    t('Environ {s} s et {m} m.', { s: Math.round(ms / 1000), m: enKmh(cm / 100) }),
+    choc >= 0 && t('Le trajet touche un obstacle, en rose.'),
+    virages && !reg.braquage.tg && !reg.braquage.td && t('Virages estimés : chronomètre un demi-tour dans Réglages > Mesurer le braquage.'),
+  ].filter(Boolean).join(' ') : t('Programme vide.'));
   $('simuler').disabled = !ms; $('lancer').disabled = !ms || etat.statut !== 'connecte';
   let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
   for (const [x, z] of points) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -43,22 +48,22 @@ export function verifierProgramme() {
   pointilles.count = n; pointilles.instanceMatrix.needsUpdate = true;
 }
 function listerProgrammes() {
-  $('progs').replaceChildren(...reg.prog.liste.map((p, i) => new Option(p.nom || 'Sans nom', i)));
+  $('progs').replaceChildren(...reg.prog.liste.map((p, i) => new Option(p.nom || t('Sans nom'), i)));
   $('progs').value = reg.prog.actif; $('progNom').value = enCours().nom;
-  $('progOter').textContent = 'Supprimer';
+  $('progOter').textContent = t('Supprimer');
 }
 export function choisirProgramme(i) { reg.prog.actif = i; listerProgrammes(); editeur.charger(enCours().blocs); verifierProgramme(); }
 $('progs').onchange = e => { choisirProgramme(+e.target.value); enregistrer(); };
-$('progNom').oninput = e => { enCours().nom = e.target.value; $('progs').options[reg.prog.actif].text = e.target.value || 'Sans nom'; enregistrer(); };
+$('progNom').oninput = e => { enCours().nom = e.target.value; $('progs').options[reg.prog.actif].text = e.target.value || t('Sans nom'); enregistrer(); };
 $('progNeuf').onclick = () => {
-  reg.prog.liste.push({ nom: `Programme ${reg.prog.liste.length + 1}`, blocs: [] });
+  reg.prog.liste.push({ nom: t('Programme {n}', { n: reg.prog.liste.length + 1 }), blocs: [] });
   choisirProgramme(reg.prog.liste.length - 1); enregistrer(); $('progNom').select();
 };
 $('progOter').onclick = e => {               // un second clic confirme
   const b = e.currentTarget;
-  if (b.textContent === 'Supprimer') { b.textContent = 'Vraiment ?'; setTimeout(() => { b.textContent = 'Supprimer'; }, 2500); return; }
+  if (b.textContent === t('Supprimer')) { b.textContent = t('Vraiment ?'); setTimeout(() => { b.textContent = t('Supprimer'); }, 2500); return; }
   reg.prog.liste.splice(reg.prog.actif, 1);
-  if (!reg.prog.liste.length) reg.prog.liste.push({ nom: 'Programme 1', blocs: [] });
+  if (!reg.prog.liste.length) reg.prog.liste.push({ nom: t('Programme {n}', { n: 1 }), blocs: [] });
   choisirProgramme(Math.max(0, reg.prog.actif - 1)); enregistrer();
 };
 
@@ -74,9 +79,9 @@ function lancerProgramme(reel) {
   position.set(etat.origineProg.x, 0, etat.origineProg.z); etat.cap = etat.origineProg.cap; etat.vitesse = etat.gaz = 0;
   etat.prog = { i: -1, reel, pousse: false };
   $('simuler').disabled = reel; $('lancer').disabled = !reel;
-  $(reel ? 'lancer' : 'simuler').textContent = 'Arrêter';
+  $(reel ? 'lancer' : 'simuler').textContent = t('Arrêter');
   editeur.verrouiller(true);
-  $('progInfo').textContent = reel ? 'La voiture roule. Espace arrête tout.' : 'Simulation. Espace arrête tout.';
+  $('progInfo').textContent = t(reel ? 'La voiture roule. Espace arrête tout.' : 'Simulation. Espace arrête tout.');
   etapeSuivante();
 }
 function etapeSuivante() {
@@ -108,10 +113,10 @@ export function arreterProgramme(message = 'Arrêté.') {
   const { reel } = etat.prog;
   etat.prog = null; etat.gaz = etat.vitesse = etat.direction = 0;
   if (reel) envoyer(commande());
-  $('simuler').textContent = 'Simuler'; $('lancer').textContent = 'Lancer sur la voiture';
+  $('simuler').textContent = t('Simuler'); $('lancer').textContent = t('Lancer sur la voiture');
   $('simuler').disabled = false; $('lancer').disabled = etat.statut !== 'connecte';
   editeur.verrouiller(false); editeur.surligner(null);
-  $('progInfo').textContent = message;
+  $('progInfo').textContent = t(message);
 }
 for (const [id, reel] of [['simuler', false], ['lancer', true]]) $(id).onclick = e => {
   e.currentTarget.blur();

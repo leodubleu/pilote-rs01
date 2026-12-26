@@ -5,14 +5,14 @@ import { angleMax } from './mesures.js';
 import { ajuster, camera, placerCamera, rendu, scene, soleil, visee } from './scene.js';
 import { lireManette } from './commandes.js';
 import { conduire } from './conduite.js';
-import { afficherStatut, noter } from './connexion.js';
+import { afficherFiche, afficherStatut, noter } from './connexion.js';
 import { afficherDebug, compterImage } from './debogage.js';
 import { afficherCartes, afficherEcran, listerCartes } from './ecrans.js';
 import { changerSkin } from './garage.js';
 import { afficherJeu, chargerFantome, chronometrer } from './jeu.js';
 import { demarrer } from './liaison.js';
 import { charger, dessinerZones, recentrer } from './lieux.js';
-import { afficherMesures } from './reglages.js';
+import { afficherExport, afficherMesures } from './reglages.js';
 import { sons } from './sons.js';
 import { creerVoiture } from './voiture.js';
 
@@ -54,4 +54,4 @@ function recevoirDonnees(lues) {
   chargerFantome(); afficherJeu();
   requestAnimationFrame(() => $('voile').classList.remove('ouvert'));
 }
-demarrer({ etat: afficherStatut, journal: m => noter(m.ligne), fiche: m => { $('fiche').textContent = m.texte; }, donnees: m => recevoirDonnees(m.donnees) });
+demarrer({ etat: afficherStatut, journal: m => noter(m.ligne), fiche: afficherFiche, exporte: afficherExport, donnees: m => recevoirDonnees(m.donnees) });

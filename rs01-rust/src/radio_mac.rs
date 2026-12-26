@@ -20,7 +20,7 @@ use std::sync::mpsc::Sender;
 define_class!(
     // SAFETY: NSObject n'impose rien à ses sous-classes, et celle-ci n'a pas de Drop.
     #[unsafe(super(NSObject))]
-    #[name = "RS01Delegue"]
+    #[name = "PilobrikDelegue"]
     #[ivars = Sender<Ordre>]
     struct Delegue;
 
@@ -91,7 +91,7 @@ impl RadioMac {
             let this = Delegue::alloc().set_ivars(self.sortie.clone());
             // SAFETY: init de NSObject.
             let delegue: Retained<Delegue> = unsafe { msg_send![super(this), init] };
-            let file = DispatchQueue::new("fr.rs01.bluetooth", None);
+            let file = DispatchQueue::new("fr.pilobrik.bluetooth", None);
             // SAFETY: le délégué et la file vivent aussi longtemps que les gestionnaires.
             let (emetteur, recepteur) = unsafe {
                 (
@@ -112,7 +112,7 @@ impl Radio for RadioMac {
         if etats.iter().all(|e| *e == CBManagerState::PoweredOn) {
             EtatRadio::Prete
         } else if etats.contains(&CBManagerState::Unauthorized) {
-            EtatRadio::Refus("macOS bloque le Bluetooth. Va dans Réglages Système > Confidentialité et sécurité > Bluetooth, autorise Pilote RS01, puis relance l'appli.")
+            EtatRadio::Refus("macOS bloque le Bluetooth. Va dans Réglages Système > Confidentialité et sécurité > Bluetooth, autorise Pilobrik, puis relance l'appli.")
         } else if etats.contains(&CBManagerState::PoweredOff) {
             EtatRadio::Refus("Le Bluetooth du Mac est éteint. Allume-le puis réessaie.")
         } else if etats.contains(&CBManagerState::Unsupported) {

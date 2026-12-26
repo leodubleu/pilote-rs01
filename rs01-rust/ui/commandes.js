@@ -9,6 +9,7 @@ import { recentrer } from './lieux.js';
 import { creerManette } from './manette.js';
 import { arreterTest, choisirMode, ouvrirReglages } from './reglages.js';
 import { sons } from './sons.js';
+import { t as traduit } from './textes.js';
 
 /* ---------- Clavier et boutons ---------- */
 // Par position physique : ZQSD sur un clavier AZERTY, WASD sur un QWERTY.
@@ -78,7 +79,7 @@ for (const [t, b] of Object.entries(touches)) {
 /** À appeler à chaque image, avant de faire avancer la voiture. */
 export function lireManette() {
   const p = manette.lire();
-  if (p.nom !== etat.pad.nom) $('manette').textContent = p.nom ? `Reliée : ${p.nom.replace(/\s*\(.*$/, '')}` : 'Aucune. Branche-la, puis appuie sur un de ses boutons.';
+  if (p.nom !== etat.pad.nom) $('manette').textContent = p.nom ? traduit('Reliée : {nom}', { nom: p.nom.replace(/\s*\(.*$/, '') }) : traduit('Aucune. Branche-la, puis appuie sur un de ses boutons.');
   if ((p.x || p.y || p.frein) && etat.prog) arreterProgramme('Arrêté.');
   etat.pad = etat.ecran === 'conduite' && !etat.test ? p : { nom: p.nom, x: 0, y: 0, frein: false };
 }

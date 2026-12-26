@@ -13,6 +13,7 @@ import { ouvrirEditeur } from './dessin.js';
 import { afficherGarage } from './garage.js';
 import { charger } from './lieux.js';
 import { ouvrirReglages } from './reglages.js';
+import { t } from './textes.js';
 
 const attendre = ms => new Promise(f => setTimeout(f, calme.matches ? 0 : ms));
 let voyage = false, poseAvant = null;
@@ -66,17 +67,17 @@ export function afficherCartes() { for (const b of $('cartes').children) b.setAt
 const images_ = new Map();                    // empreinte du tracé -> petite image
 export function listerCartes() {
   const carteBouton = (c, nom, texte, image) => {
-    const b = document.createElement('button'), i = new Image(112, 70), t = document.createElement('span'), p = document.createElement('small');
-    b.dataset.c = c; b.setAttribute('role', 'radio'); i.alt = ''; i.src = image; t.textContent = nom; p.textContent = texte; t.append(p);
-    b.append(i, t); b.onclick = () => choisirCarte(c);
+    const b = document.createElement('button'), i = new Image(112, 70), s = document.createElement('span'), p = document.createElement('small');
+    b.dataset.c = c; b.setAttribute('role', 'radio'); i.alt = ''; i.src = image; s.textContent = nom; p.textContent = texte; s.append(p);
+    b.append(i, s); b.onclick = () => choisirCarte(c);
     return b;
   };
-  $('cartes').replaceChildren(...Object.entries(CARTES).map(([c, { nom, texte }]) => carteBouton(c, nom, texte, `vignettes/${c}.jpg`)),
+  $('cartes').replaceChildren(...Object.entries(CARTES).map(([c, { nom, texte }]) => carteBouton(c, t(nom), t(texte), `vignettes/${c}.jpg`)),
     ...reg.circuits.map(c => {
       const e = empreinte(c);
       if (!images_.has(e)) images_.set(e, vignette(c));
       const r = reg.records['perso:' + c.id];
-      return carteBouton('perso:' + c.id, c.nom, r?.empreinte === e ? `Record ${formater(r.ms)}` : 'Ton circuit', images_.get(e));
+      return carteBouton('perso:' + c.id, c.nom, r?.empreinte === e ? t('Record {t}', { t: formater(r.ms) }) : t('Ton circuit'), images_.get(e));
     }));
   afficherCartes();
 }

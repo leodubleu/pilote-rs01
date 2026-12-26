@@ -1,4 +1,4 @@
-//! Pilote RS.01 : une fenêtre Mac ou Windows pour conduire la voiture CaDA.
+//! Pilobrik : une fenêtre Mac ou Windows pour conduire la voiture CaDA.
 //! L'interface (dossier `ui`) est embarquée dans le programme ; aucun serveur, aucun port ouvert.
 
 // Sans ceci, Windows ouvre une console noire derrière la fenêtre.

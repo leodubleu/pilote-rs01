@@ -1,4 +1,5 @@
 // Mode programmation : une pile de blocs, traduite en étapes que la conduite exécute.
+import { t as traduit } from './textes.js';
 
 /* ---------- Les blocs ---------- */
 export const BLOCS = {
@@ -15,9 +16,9 @@ const borner = (v, [a, b]) => Math.min(b, Math.max(a, v));
 const B = (t, n, plus) => ({ t, ...BLOCS[t].neuf, n, ...plus });
 
 export const EXEMPLES = [
-  { nom: 'Slalom', blocs: [B('repeter', 2, { blocs: [B('gauche', 45), B('droite', 90), B('gauche', 45)] })] },
-  { nom: 'Carré', blocs: [B('repeter', 4, { blocs: [B('avancer', 40), B('droite', 90)] })] },
-  { nom: 'Huit', blocs: [B('gauche', 360), B('droite', 360)] },
+  { nom: traduit('Slalom'), blocs: [B('repeter', 2, { blocs: [B('gauche', 45), B('droite', 90), B('gauche', 45)] })] },
+  { nom: traduit('Carré'), blocs: [B('repeter', 4, { blocs: [B('avancer', 40), B('droite', 90)] })] },
+  { nom: traduit('Huit'), blocs: [B('gauche', 360), B('droite', 360)] },
 ];
 
 /** Ne garde d'un fichier de réglages que des blocs valides. */
@@ -42,7 +43,7 @@ export function traduire(blocs, voiture) {
   let volant = 0, total = 0;
   const pousser = e => {
     etapes.push(e); total += e.ms + e.roue;
-    if (etapes.length > MAX_ETAPES || total > MAX_MS) throw new RangeError('Programme trop long : 10 minutes au plus.');
+    if (etapes.length > MAX_ETAPES || total > MAX_MS) throw new RangeError(traduit('Programme trop long : 10 minutes au plus.'));
   };
   const rouler = (bloc, cran, v, ms, ds) => {
     if (v !== volant) { volant = v; pousser({ bloc, cran: 0, volant, ms: BRAQUER, roue: 0, ds: 0 }); }
@@ -95,24 +96,24 @@ export function creerEditeur({ pile: racine, palette, modes, change }) {
   }
   const choix = (valeur, options, nom, f) => {
     const s = el('select'); s.setAttribute('aria-label', nom);
-    options.forEach(([v, t]) => s.append(new Option(t, v)));
+    options.forEach(([v, texte]) => s.append(new Option(texte, v)));
     s.value = valeur; s.onchange = () => f(s.value);
     return s;
   };
   function dessinerBloc(b) {
-    const boite = el('div', `bloc ${b.t}`), tete = el('div', 'tete');
+    const boite = el('div', `bloc ${b.t}`), tete = el('div', 'tete'), bloc = traduit(BLOCS[b.t].nom);
     tete.tabIndex = 0;
-    tete.setAttribute('aria-label', `${BLOCS[b.t].nom}. Flèches pour déplacer, Suppr pour enlever.`);
+    tete.setAttribute('aria-label', traduit('{bloc}. Flèches pour déplacer, Suppr pour enlever.', { bloc }));
     const n = el('input'); n.type = 'number'; n.step = b.t === 'repeter' ? 1 : 'any'; n.value = b.n;
-    [n.min, n.max] = limites(b); n.setAttribute('aria-label', `${BLOCS[b.t].nom} : valeur`);
+    [n.min, n.max] = limites(b); n.setAttribute('aria-label', traduit('{bloc} : valeur', { bloc }));
     n.oninput = () => { if (n.value !== '' && Number.isFinite(+n.value)) { b.n = borner(+n.value, limites(b)); if (b.t === 'repeter') b.n = Math.round(b.n); change(); } };
     n.onblur = () => { n.value = b.n; };
-    tete.append(el('span', 'nom', BLOCS[b.t].nom), n);
+    tete.append(el('span', 'nom', bloc), n);
     if (b.u) {
-      tete.append(choix(b.u, [['cm', 'cm'], ['s', 's']], 'Unité', v => { b.u = v; b.n = v === 's' ? 1 : 50; dessiner(b); change(); }));
-      tete.append(choix(b.m, modes.map((m, i) => [i, m]), 'Vitesse', v => { b.m = +v; change(); }));
-    } else tete.append(el('span', '', { attendre: 's', repeter: 'fois' }[b.t] || '°'));
-    const x = el('button', 'oter', '×'); x.setAttribute('aria-label', `Enlever « ${BLOCS[b.t].nom} »`);
+      tete.append(choix(b.u, [['cm', 'cm'], ['s', 's']], traduit('Unité'), v => { b.u = v; b.n = v === 's' ? 1 : 50; dessiner(b); change(); }));
+      tete.append(choix(b.m, modes.map((m, i) => [i, m]), traduit('Vitesse'), v => { b.m = +v; change(); }));
+    } else tete.append(el('span', '', { attendre: 's', repeter: traduit('fois') }[b.t] || '°'));
+    const x = el('button', 'oter', '×'); x.setAttribute('aria-label', traduit('Enlever « {bloc} »', { bloc }));
     x.onclick = () => oter(b);
     tete.append(x); boite.append(tete);
     tete.onpointerdown = e => { if (!e.target.closest('input, select, button')) saisir(e, b, false); };
@@ -124,7 +125,7 @@ export function creerEditeur({ pile: racine, palette, modes, change }) {
   function remplir(conteneur, pile) {
     conteneur._pile = pile;
     conteneur.replaceChildren(...pile.map(dessinerBloc));
-    if (!pile.length) conteneur.append(el('p', 'vide', pile === blocs ? 'Clique sur un bloc ci-dessus, ou glisse-le ici.' : 'Glisse des blocs ici.'));
+    if (!pile.length) conteneur.append(el('p', 'vide', traduit(pile === blocs ? 'Clique sur un bloc ci-dessus, ou glisse-le ici.' : 'Glisse des blocs ici.')));
   }
   function dessiner(vise) {
     noeuds.clear(); remplir(racine, blocs);
@@ -157,7 +158,7 @@ export function creerEditeur({ pile: racine, palette, modes, change }) {
       if (!prise.bouge) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
         prise.bouge = true;
-        prise.fantome = el('div', `fantome ${b.t}`, BLOCS[b.t].nom); document.body.append(prise.fantome);
+        prise.fantome = el('div', `fantome ${b.t}`, traduit(BLOCS[b.t].nom)); document.body.append(prise.fantome);
         noeuds.get(b)?.classList.add('pris');
       }
       prise.fantome.style.transform = `translate(${ev.clientX + 8}px, ${ev.clientY - 14}px)`;
@@ -197,7 +198,7 @@ export function creerEditeur({ pile: racine, palette, modes, change }) {
   }
 
   for (const t in BLOCS) {
-    const b = el('button', t, BLOCS[t].nom), neuf = () => ({ t, ...BLOCS[t].neuf, ...(t === 'repeter' && { blocs: [] }) });
+    const b = el('button', t, traduit(BLOCS[t].nom)), neuf = () => ({ t, ...BLOCS[t].neuf, ...(t === 'repeter' && { blocs: [] }) });
     b.onpointerdown = e => { b._glisse = false; saisir(e, neuf(), true); };
     b.onclick = () => {
       if (b._glisse) { b._glisse = false; return; }

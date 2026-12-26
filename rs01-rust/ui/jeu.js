@@ -5,6 +5,7 @@ import { scene } from './scene.js';
 import { ecart, formater, lireTrace } from './chrono.js';
 import { empreinte } from './circuits.js';
 import { sons } from './sons.js';
+import { t } from './textes.js';
 import { creerVoiture } from './voiture.js';
 
 function record() { const r = reg.records[reg.carte]; return r && r.empreinte === empreinte(circuitActuel()) ? r : null; }
@@ -29,7 +30,7 @@ export function chronometrer(dt) {
   if (evenement === 'depart') { sons.depart(); annonce = 0; }
   else if (evenement) {
     const mieux = !r || evenement.ms < r.ms;
-    $('annonce').textContent = mieux ? (r ? `Record battu de ${formater(r.ms - evenement.ms)} s !` : 'Premier temps enregistré !') : `${formater(evenement.ms)}, à ${formater(evenement.ms - r.ms)} du record`;
+    $('annonce').textContent = mieux ? (r ? t('Record battu de {t} s !', { t: formater(r.ms - evenement.ms) }) : t('Premier temps enregistré !')) : t('{t}, à {d} du record', { t: formater(evenement.ms), d: formater(evenement.ms - r.ms) });
     $('annonce').className = mieux ? 'record' : ''; annonce = performance.now() + 3500;
     if (mieux) {
       reg.records[reg.carte] = { ms: evenement.ms, mode: MODES[reg.mode].nom, empreinte: empreinte(circuitActuel()), skin: { ...reg.skin }, trace: evenement.trace };
@@ -45,10 +46,10 @@ export function chronometrer(dt) {
   const d = r && e.enTour && !e.horsPiste ? ecart(r.trace, e.fait, e.temps) : null;
   $('ecart').textContent = d === null || Math.abs(d) >= 100 ? '' : `${d < 0 ? '-' : '+'}${formater(Math.abs(d) * 1000)}`;
   $('ecart').className = d < 0 ? 'devant' : 'derriere';
-  $('recordInfo').textContent = r ? `Record ${formater(r.ms)}, ${r.mode}` : 'Pas encore de record';
-  $('dernierInfo').textContent = e.dernier ? `Dernier ${formater(e.dernier)}` : '';
+  $('recordInfo').textContent = r ? t('Record {t}, {mode}', { t: formater(r.ms), mode: t(String(r.mode)) }) : t('Pas encore de record');
+  $('dernierInfo').textContent = e.dernier ? t('Dernier {t}', { t: formater(e.dernier) }) : '';
   $('annonce').hidden = !e.horsPiste && performance.now() > annonce;
-  if (e.horsPiste) { $('annonce').textContent = 'Hors piste : reviens où tu es sorti, ou R pour recommencer'; $('annonce').className = ''; annonce = 0; }
+  if (e.horsPiste) { $('annonce').textContent = t('Hors piste : reviens où tu es sorti, ou R pour recommencer'); $('annonce').className = ''; annonce = 0; }
 }
 export function afficherJeu() {
   const { fantome: f, sons: s, volume } = reg.jeu;
@@ -56,13 +57,13 @@ export function afficherJeu() {
   sons.regler(s, volume / 100);
   if (etat.carte && !!fantome !== !!(f && etat.carte.courbe && record())) chargerFantome();
   $('effacerRecord').disabled = !record();
-  $('effacerRecord').textContent = 'Effacer le record de ce circuit';
+  $('effacerRecord').textContent = t('Effacer le record de ce circuit');
 }
 $('fantome').onchange = e => { reg.jeu.fantome = e.target.checked; afficherJeu(); enregistrer(); };
 $('sons').onchange = e => { reg.jeu.sons = e.target.checked; sons.reveiller(); afficherJeu(); enregistrer(); };
 $('volume').oninput = e => { reg.jeu.volume = +e.target.value; sons.regler(reg.jeu.sons, reg.jeu.volume / 100); enregistrer(); };
 $('effacerRecord').onclick = e => {
-  if (!e.currentTarget.textContent.startsWith('Vraiment')) { e.currentTarget.textContent = 'Vraiment effacer ?'; return; }
+  if (e.currentTarget.textContent !== t('Vraiment effacer ?')) { e.currentTarget.textContent = t('Vraiment effacer ?'); return; }
   delete reg.records[reg.carte]; chargerFantome(); afficherJeu(); enregistrer();
 };
 addEventListener('pointerdown', () => sons.reveiller());

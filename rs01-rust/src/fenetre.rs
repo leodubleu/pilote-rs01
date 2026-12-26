@@ -21,8 +21,8 @@ use wry::WebViewBuilderExtWindows;
 
 static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
 
-/// WebView2 ne connaît pas `rs01://` : wry le remplace par cette adresse.
-const ADRESSE: &str = if cfg!(windows) { "https://rs01.appli/" } else { "rs01://" };
+/// WebView2 ne connaît pas `pilobrik://` : wry le remplace par cette adresse.
+const ADRESSE: &str = if cfg!(windows) { "https://pilobrik.appli/" } else { "pilobrik://" };
 
 /// Ce que la page peut demander.
 #[derive(Deserialize)]
@@ -33,6 +33,7 @@ enum Demande {
     Deconnecter,
     Cmd { v: i8, d: i8 },
     Garder { donnees: serde_json::Value },
+    Exporter { texte: String },
 }
 
 fn servir(requete: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
@@ -52,8 +53,11 @@ fn servir(requete: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
 
 pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
     let boucle = EventLoopBuilder::<String>::with_user_event().build();
+    donnees::reprendre();
+    let langue = langue();
     #[cfg(target_os = "macos")]
-    let menu = menu()?;
+    let menu = menu(langue == Some("en"))?;
+    let adresse = format!("pilobrik://appli/index.html{}", langue.map_or(String::new(), |l| format!("?langue={l}")));
 
     let (ordres, recus) = mpsc::channel();
     let (vers_page, sortie) = (boucle.create_proxy(), ordres.clone());
@@ -65,21 +69,21 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
     }));
 
     let fenetre = WindowBuilder::new()
-        .with_title("Pilote RS.01")
+        .with_title("Pilobrik")
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(760.0, 560.0))
         .build(&boucle)?;
 
     let (demandes, vers_page) = (ordres.clone(), boucle.create_proxy());
     // Par défaut, WebView2 range son cache à côté du programme, où il n'a pas toujours le droit d'écrire.
-    let cache = if cfg!(windows) { std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("Pilote RS01")) } else { None };
+    let cache = if cfg!(windows) { std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("Pilobrik")) } else { None };
     let mut contexte = WebContext::new(cache);
     let vue = WebViewBuilder::new_with_web_context(&mut contexte);
     #[cfg(windows)]
     let vue = vue.with_https_scheme(true);
     let vue = vue
-        .with_custom_protocol("rs01".into(), |_, requete| servir(&requete))
-        .with_url("rs01://appli/index.html")
+        .with_custom_protocol("pilobrik".into(), |_, requete| servir(&requete))
+        .with_url(adresse)
         .with_navigation_handler(|adresse| adresse.starts_with(ADRESSE))
         .with_background_color((217, 203, 180, 255))
         .with_ipc_handler(move |requete| {
@@ -93,6 +97,14 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
                             eprintln!("Réglages non enregistrés : {e}");
                         }
                     }
+                    return;
+                }
+                Ok(Demande::Exporter { texte }) => {
+                    let resultat = donnees::exporter(&texte);
+                    if let Err(e) = &resultat {
+                        eprintln!("Journal non exporté : {e}");
+                    }
+                    let _ = vers_page.send_event(serde_json::json!({"type": "exporte", "reussi": resultat.is_ok()}).to_string());
                     return;
                 }
                 Ok(Demande::Pret) => {
@@ -127,14 +139,33 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
     })
 }
 
+/// La langue choisie dans les réglages, sinon celle du Mac. Sur Windows, la page connaît celle du système.
+fn langue() -> Option<&'static str> {
+    let choisie = donnees::fichier().and_then(|f| donnees::lire(&f)["langue"].as_str().map(String::from));
+    match choisie.as_deref() {
+        Some("fr") => return Some("fr"),
+        Some("en") => return Some("en"),
+        _ => {}
+    }
+    #[cfg(target_os = "macos")]
+    return Some(match objc2_foundation::NSLocale::preferredLanguages().firstObject() {
+        Some(l) if l.to_string().starts_with("fr") => "fr",
+        _ => "en",
+    });
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
 /// Sans menu, macOS n'offre ni Cmd+Q ni Cmd+C.
 #[cfg(target_os = "macos")]
-fn menu() -> muda::Result<muda::Menu> {
+fn menu(anglais: bool) -> muda::Result<muda::Menu> {
     use muda::{Menu, PredefinedMenuItem as M, Submenu};
+    let t = |fr: &'static str, en: &'static str| Some(if anglais { en } else { fr });
+    let titre = |fr: &'static str, en: &'static str| if anglais { en } else { fr };
     let menu = Menu::new();
-    let appli = Submenu::with_items("Pilote RS.01", true, &[&M::about(Some("À propos de Pilote RS.01"), None), &M::separator(), &M::hide(Some("Masquer Pilote RS.01")), &M::separator(), &M::quit(Some("Quitter Pilote RS.01"))])?;
-    let edition = Submenu::with_items("Édition", true, &[&M::cut(Some("Couper")), &M::copy(Some("Copier")), &M::paste(Some("Coller")), &M::select_all(Some("Tout sélectionner"))])?;
-    let fenetre = Submenu::with_items("Fenêtre", true, &[&M::minimize(Some("Réduire")), &M::fullscreen(Some("Plein écran"))])?;
+    let appli = Submenu::with_items("Pilobrik", true, &[&M::about(t("À propos de Pilobrik", "About Pilobrik"), None), &M::separator(), &M::hide(t("Masquer Pilobrik", "Hide Pilobrik")), &M::separator(), &M::quit(t("Quitter Pilobrik", "Quit Pilobrik"))])?;
+    let edition = Submenu::with_items(titre("Édition", "Edit"), true, &[&M::cut(t("Couper", "Cut")), &M::copy(t("Copier", "Copy")), &M::paste(t("Coller", "Paste")), &M::select_all(t("Tout sélectionner", "Select All"))])?;
+    let fenetre = Submenu::with_items(titre("Fenêtre", "Window"), true, &[&M::minimize(t("Réduire", "Minimize")), &M::fullscreen(t("Plein écran", "Full Screen"))])?;
     menu.append_items(&[&appli, &edition, &fenetre])?;
     menu.init_for_nsapp();
     Ok(menu)

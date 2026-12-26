@@ -1,4 +1,4 @@
-# Pilote RS.01, version Rust
+# Pilobrik
 
 La même conduite que la version Python, dans une vraie appli Mac ou Windows : pas de Python,
 pas de Terminal une fois construite, aucun port réseau ouvert.
@@ -14,7 +14,7 @@ Il faut Rust 1.88 ou plus récent (`rustup update stable`) et les outils d'Apple
 
     bash construire.sh
 
-La première fois prend quelques minutes. Le script crée `Pilote RS01.app` et l'ouvre.
+La première fois prend quelques minutes. Le script crée `Pilobrik.app` et l'ouvre.
 
 ### Sur Windows
 
@@ -90,7 +90,8 @@ Chronomètre un demi-tour de chaque côté (« Mesurer le braquage ») pour des 
 ## Mesurer
 
 Réglages > « Mesurer les vitesses » et « Mesurer le braquage ». Tout est gardé dans
-`~/Library/Application Support/Pilote RS01/donnees.json`.
+`~/Library/Application Support/Pilobrik/donnees.json` (`%APPDATA%\Pilobrik` sur Windows). Les réglages de
+l'ancien nom, Pilote RS01, sont repris au premier lancement ; leur fichier reste en place.
 
 L'angle affiché vaut atan(empattement / rayon). Sans mesure, l'appli suppose 23° et
 un empattement de 12,3 cm.
@@ -106,6 +107,7 @@ demi-seconde, et quand tu quittes. Sans réponse pendant 4 s, l'appli rappelle l
 - `src/pilote.rs` : appel, conduite, arrêts de sécurité
 - `src/radio_mac.rs` : CoreBluetooth
 - `src/fenetre.rs`, `src/donnees.rs` : fenêtre, menus, réglages
+- `ui/textes.js` : les textes anglais ; un test signale ceux qui manquent
 - `ui/app.js` : le démarrage et la boucle d'images ; `ui/base.js` : l'état partagé
 - `ui/donnees.js` : ce qui est enregistré ; `ui/mesures.js` : vitesses et braquage réels
 - `ui/commandes.js`, `ui/manette.js`, `ui/conduite.js`, `ui/connexion.js`, `ui/liaison.js` : du clavier à la voiture

@@ -1,10 +1,11 @@
 // Ce que tous les modules partagent : petites fonctions et état du moment.
 import { Vector3 } from 'three';
+import { decimales } from './textes.js';
 
 export const $ = id => document.getElementById(id);
 export const borner = (v, a, b) => Math.min(b, Math.max(a, v));
 export const vers = (v, cible, pas) => v + borner(cible - v, -pas, pas);
-export const enKmh = v => v.toFixed(1).replace('.', ',');
+export const enKmh = v => decimales(v.toFixed(1));
 export const CRANS = 7;                  // la voiture ne connaît que 7 vitesses et 7 angles
 export const PREMIER = 4;                // en dessous, le moteur n'a pas la force de la faire bouger
 

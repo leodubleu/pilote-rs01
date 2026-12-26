@@ -1,6 +1,7 @@
 // Les circuits : leur tracé, leur dessin vu de dessus et la vérification de ce qu'on lit sur le disque.
 // Un circuit : { id, nom, points: [[x, z]…], objets: [{ t, x, z, a }] }, en centimètres.
 import * as THREE from 'three';
+import { t } from './textes.js';
 
 export const PISTE = [[-190, -60], [-150, -115], [-40, -120], [30, -80], [110, -118], [200, -85], [205, 10], [140, 50], [170, 105], [90, 125], [10, 70], [-70, 60], [-110, 120], [-195, 95]];
 export const LARGEUR = 50, LIGNE = 21;         // largeur de la route ; ligne de départ, juste devant le nez
@@ -38,7 +39,7 @@ export function nettoyerCircuits(liste) {
     let id = /^[a-z0-9]{1,30}$/.test(c.id) ? c.id : idNeuf();
     if (vus.has(id)) id = idNeuf();
     vus.add(id);
-    return { id, nom: String(c.nom ?? '').slice(0, 40) || 'Sans nom', points, objets };
+    return { id, nom: String(c.nom ?? '').slice(0, 40) || t('Sans nom'), points, objets };
   }).filter(Boolean);
 }
 

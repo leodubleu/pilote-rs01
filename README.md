@@ -1,7 +1,8 @@
-# Pilote RS.01
+# Pilobrik
 
 Conduire une voiture en briques CaDA RS.01 (C51094W) en Bluetooth depuis un Mac ou un PC Windows, au
 clavier ou à la manette, avec une vue 3D. Sans la voiture, tout marche aussi en simulation.
+En français ou en anglais.
 
 ![Le menu de l'appli](captures/menu.jpg)
 
@@ -26,8 +27,8 @@ connecté à GitHub, puis descends jusqu'à « Artifacts ».
 
 | Système | Fichier | Au premier lancement |
 |---|---|---|
-| Windows 10 ou 11 | `Pilote-RS01-windows` | « Informations complémentaires », puis « Exécuter quand même » |
-| Mac à puce Apple, macOS 13.3 ou plus | `Pilote-RS01-mac` | essaie de l'ouvrir, puis Réglages Système > Confidentialité et sécurité > « Ouvrir quand même » |
+| Windows 10 ou 11 | `Pilobrik-windows` | « Informations complémentaires », puis « Exécuter quand même » |
+| Mac à puce Apple, macOS 13.3 ou plus | `Pilobrik-mac` | essaie de l'ouvrir, puis Réglages Système > Confidentialité et sécurité > « Ouvrir quand même » |
 
 L'avertissement vient de ce que les applis ne sont pas signées par un éditeur reconnu.
 
@@ -41,7 +42,7 @@ cd pilote-rs01/rs01-rust
 bash construire.sh
 ```
 
-La première construction prend quelques minutes. Le script crée `Pilote RS01.app` et l'ouvre.
+La première construction prend quelques minutes. Le script crée `Pilobrik.app` et l'ouvre.
 
 ### Construire soi-même sur Windows
 
@@ -74,9 +75,10 @@ La manette, les mesures et le reste sont expliqués dans [le guide de l'appli](r
 
 ## Si ça ne marche pas
 
+- **Voiture non reconnue** : seules celles qui parlent comme la RS.01 marchent. Le journal s'exporte dans Réglages > Débogage.
 - **Voiture introuvable** : éteins-la, rallume-la, rapproche-la, et vérifie que l'appli du téléphone est fermée.
 - **Bluetooth éteint** : allume-le dans les réglages de l'ordinateur, puis réessaie.
-- **Bluetooth bloqué sur Mac** : Réglages Système > Confidentialité et sécurité > Bluetooth, autorise Pilote RS01.
+- **Bluetooth bloqué sur Mac** : Réglages Système > Confidentialité et sécurité > Bluetooth, autorise Pilobrik.
 - **« Windows n'arrive pas à émettre »** : Bluetooth éteint, ou adaptateur qui ne sait pas diffuser en Bluetooth LE.
 - **Elle n'avance pas** : les crans 1 à 3 ne la font pas bouger. Si le cran 4 ne suffit plus, change les piles.
 - **Sens inversé, ou elle tire d'un côté** : Réglages.
@@ -122,11 +124,11 @@ GitHub les lance à chaque envoi.
 | v2.1 | Mode programmation par blocs |
 | v2.2 | Menu, cartes circuit, maison et vierge, chocs, débogage |
 | v2.3 | Éditeur de circuits, chrono et fantôme, manette, sons |
-| à venir | Appli Windows, applis fabriquées par GitHub |
+| v2.4 (en préparation) | L'appli s'appelle Pilobrik, Windows, anglais, export du journal, applis fabriquées par GitHub |
 
 Revenir à une version : `git checkout v2.2`. Retour à la dernière : `git checkout main`.
 
-La suite : le nom Pilobrik et l'anglais.
+La suite : la v3.0, première version publique.
 
 ## Auteurs
 

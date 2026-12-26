@@ -7,7 +7,7 @@ import { nettoyerCircuits } from './circuits.js';
 import { garder } from './liaison.js';
 import { EXEMPLES, nettoyer } from './programme.js';
 
-export const MODES = [
+export const MODES = [                  // les noms sont traduits à l'affichage
   { nom: 'Débutant', max: 4 }, { nom: 'Ville', max: 5 },
   { nom: 'Sport', max: 6 }, { nom: 'Course', max: 7 },
 ];
@@ -18,7 +18,7 @@ const ORIGINE = {
   skin: { modele: 'gt', palette: 'jaune', no: '01' },
   prog: { actif: 0, liste: EXEMPLES },
   circuits: [], records: {}, jeu: { fantome: true, sons: true, volume: 50 },
-  carte: 'circuit', debug: { infos: false, zones: false },
+  langue: '', carte: 'circuit', debug: { infos: false, zones: false },
 };
 /** Toujours le même objet : on le remplit, on ne le remplace pas. */
 export const reg = structuredClone(ORIGINE);
@@ -55,7 +55,7 @@ export function adopter(lues) {
     circuits: nettoyerCircuits(l.circuits), records: nettoyerRecords(l.records),
     jeu: { fantome: booleen(jeu.fantome, true), sons: booleen(jeu.sons, true), volume: entier(jeu.volume, 0, 100, o.jeu.volume) },
     debug: { infos: booleen(debug.infos, false), zones: booleen(debug.zones, false) },
-    carte: String(l.carte),
+    langue: ['fr', 'en'].includes(l.langue) ? l.langue : '', carte: String(l.carte),
   });
   if (!Object.hasOwn(CARTES, reg.carte) && !circuitActuel()) reg.carte = o.carte;
 }

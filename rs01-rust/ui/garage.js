@@ -4,6 +4,7 @@ import { $, etat } from './base.js';
 import { enregistrer, reg } from './donnees.js';
 import { rendu, scene } from './scene.js';
 import { CARROSSERIES, PALETTES } from './carrosseries.js';
+import { t } from './textes.js';
 import { creerVoiture } from './voiture.js';
 
 const nomFichier = (m, p) => `${m}-${p}`;
@@ -47,19 +48,19 @@ export function afficherGarage() {
     if (v) b.querySelector('img').src = v;
   }
   for (const b of $('couleurs').children) b.setAttribute('aria-checked', b.dataset.p === palette);
-  $('nomCouleur').textContent = PALETTES[palette].nom;
+  $('nomCouleur').textContent = t(PALETTES[palette].nom);
   if (document.activeElement !== $('no')) $('no').value = no;
 }
 for (const [m, { nom }] of Object.entries(CARROSSERIES)) {
   const b = document.createElement('button');
   b.dataset.m = m; b.setAttribute('role', 'radio');
-  b.innerHTML = `<img alt="" width="132" height="75"><span>${nom}</span>`;
+  b.innerHTML = `<img alt="" width="132" height="75"><span>${t(nom)}</span>`;
   b.onclick = () => changerSkin({ modele: m });
   $('modeles').append(b);
 }
 for (const [p, { nom, c }] of Object.entries(PALETTES)) {
   const b = document.createElement('button'), [x, y] = c.map(v => '#' + v.toString(16).padStart(6, '0'));
-  b.dataset.p = p; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', nom); b.title = nom;
+  b.dataset.p = p; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', t(nom)); b.title = t(nom);
   b.style.background = `linear-gradient(135deg, ${x} 0 62%, ${y} 62%)`;
   b.onclick = () => changerSkin({ palette: p });
   $('couleurs').append(b);

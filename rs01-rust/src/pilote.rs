@@ -1,7 +1,7 @@
 //! Appelle la voiture, lui transmet les commandes de la page et coupe les gaz au moindre doute.
 //! Tout se passe sur un seul fil, qui reçoit les ordres et les annonces Bluetooth par un canal.
 
-use crate::protocole::{commande, reponse, vient_du_telephone, Adresse, Message, APPEL};
+use crate::protocole::{autre_generation, commande, reponse, vient_du_telephone, Adresse, Message, APPEL};
 use serde::Serialize;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -42,7 +42,8 @@ pub trait Radio {
 pub enum Nouvelle {
     Etat { statut: &'static str, message: String },
     Journal { ligne: String },
-    Fiche { texte: String },
+    /// Ce que la voiture annonce d'elle-même ; la page en fait une phrase.
+    Fiche { nom: Option<String>, connectable: Option<bool> },
 }
 
 #[derive(Clone, Copy)]
@@ -85,13 +86,15 @@ pub struct Pilote<R: Radio, F: Fn(Nouvelle)> {
     dernier_envoi: Instant,
     reponse: Option<(Adresse, Instant)>,
     telephone: bool,
-    fiche: String,
+    /// Une CaDA d'une autre génération s'est annoncée.
+    autre: bool,
+    fiche: Option<Nouvelle>,
 }
 
 impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
     pub fn new(radio: R, durees: Durees, dire: F) -> Self {
         let t = Instant::now();
-        Pilote { radio, dire, durees, phase: Phase::Repos, voulu: (0, 0), vu: t, envoye: None, dernier_envoi: t, reponse: None, telephone: false, fiche: String::new() }
+        Pilote { radio, dire, durees, phase: Phase::Repos, voulu: (0, 0), vu: t, envoye: None, dernier_envoi: t, reponse: None, telephone: false, autre: false, fiche: None }
     }
 
     /// Tourne jusqu'à `Quitter`, ou jusqu'à la disparition de l'autre bout du canal.
@@ -133,20 +136,17 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
             Ordre::Annonce(d) => {
                 if let Some(a) = reponse(&d) {
                     self.reponse = Some((a, Instant::now()));
+                } else if !self.autre && autre_generation(&d) {
+                    self.autre = true;
+                    self.noter(format!("autre voiture {}", hexa(&d)));
                 }
             }
             Ordre::Fiche { nom, connectable } => {
-                let nom = nom.map_or("sans nom".into(), |n| format!("sous le nom « {n} »"));
-                let suite = match connectable {
-                    Some(true) => "Elle dit accepter une vraie connexion Bluetooth.",
-                    Some(false) => "Elle refuse toute vraie connexion : elle écoute et répond, c'est tout.",
-                    None => "Elle ne dit pas si elle accepte une vraie connexion.",
-                };
-                let texte = format!("La voiture s'annonce {nom}. {suite}");
-                if texte != self.fiche {
-                    self.noter(texte.clone());
-                    (self.dire)(Nouvelle::Fiche { texte: texte.clone() });
-                    self.fiche = texte;
+                let fiche = Nouvelle::Fiche { nom, connectable };
+                if self.fiche.as_ref() != Some(&fiche) {
+                    self.noter(format!("fiche {fiche:?}"));
+                    (self.dire)(fiche.clone());
+                    self.fiche = Some(fiche);
                 }
             }
             Ordre::Panne(raison) if !matches!(self.phase, Phase::Repos) => self.echouer(&raison),
@@ -162,6 +162,7 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
             Phase::Autorisation(debut) => match self.radio.etat() {
                 EtatRadio::Prete => {
                     self.telephone = false;
+                    self.autre = false;
                     self.radio.ecouter(true);
                     self.phase = Phase::Verification(t);
                 }
@@ -185,8 +186,10 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
                     self.envoye = None;
                     self.phase = Phase::Conduite(adresse);
                     self.statut("connecte", &adresse.to_string());
+                } else if t - debut > self.durees.appel && self.autre {
+                    self.echouer("Voiture CaDA non reconnue : elle ne parle pas comme la RS.01, et Pilobrik ne sait pas encore la piloter. Pour aider, exporte le journal dans Réglages > Débogage.");
                 } else if t - debut > self.durees.appel {
-                    self.echouer("La voiture ne répond pas. Éteins-la, rallume-la tout près, appli CaDA fermée et télécommande éteinte, puis réessaie.");
+                    self.echouer("La voiture ne répond pas. Éteins-la, rallume-la tout près, appli CaDA fermée et télécommande éteinte, puis réessaie. Si ce n'est pas une RS.01, elle n'est peut-être pas prise en charge.");
                 }
             }
             Phase::Conduite(adresse) => {
@@ -211,8 +214,7 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
     }
 
     fn envoyer(&mut self, m: &Message) {
-        let octets: Vec<_> = m.iter().map(|o| format!("{o:02x}")).collect();
-        self.noter(format!("envoi {}", octets.join(" ")));
+        self.noter(format!("envoi {}", hexa(m)));
         self.radio.emettre(m);
     }
 
@@ -242,6 +244,10 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
     fn noter(&self, ligne: String) {
         (self.dire)(Nouvelle::Journal { ligne });
     }
+}
+
+fn hexa(octets: &[u8]) -> String {
+    octets.iter().map(|o| format!("{o:02x}")).collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]
@@ -307,6 +313,24 @@ mod tests {
         assert_eq!(radio.dernier(), trame(&commande(A, 0, 0)));
         assert_eq!(*radio.silences.lock().unwrap(), 1);
         assert_eq!(*statuts.lock().unwrap(), ["recherche", "connecte"]);
+    }
+
+    #[test]
+    fn voiture_d_une_autre_generation() {
+        let (tx, rx) = mpsc::channel();
+        let messages = Arc::new(Mutex::new(vec![]));
+        let (m, ms) = (messages.clone(), Duration::from_millis);
+        let durees = Durees { verification: ms(20), appel: ms(150), ..Durees::default() };
+        std::thread::spawn(move || {
+            Pilote::new(Fausse::default(), durees, move |n| if let Nouvelle::Etat { message, .. } = n { m.lock().unwrap().push(message) }).tourner(rx)
+        });
+        tx.send(Ordre::Connecter).unwrap();
+        dormir(60);
+        let mut annonce = vec![0; 16];
+        annonce[..3].copy_from_slice(&[0xAA, 0x11, 0x11]);
+        tx.send(Ordre::Annonce(annonce)).unwrap();
+        dormir(300);
+        assert!(messages.lock().unwrap().last().unwrap().starts_with("Voiture CaDA non reconnue"));
     }
 
     #[test]

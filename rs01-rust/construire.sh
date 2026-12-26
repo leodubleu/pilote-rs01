@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fabrique « Pilote RS01.app » dans ce dossier, puis l'ouvre.
+# Fabrique « Pilobrik.app » dans ce dossier, puis l'ouvre.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -21,12 +21,12 @@ cargo build --release --locked --target-dir target || {
   exit 1
 }
 
-app="Pilote RS01.app"
+app="Pilobrik.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp mac/Info.plist "$app/Contents/"
-cp mac/icone.icns "$app/Contents/Resources/"
-cp target/release/pilote-rs01 "$app/Contents/MacOS/"
+cp -R mac/icone.icns mac/en.lproj "$app/Contents/Resources/"
+cp target/release/pilobrik "$app/Contents/MacOS/"
 codesign --force --sign - "$app"
 
 echo

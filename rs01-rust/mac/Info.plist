@@ -2,15 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Pilote RS01</string>
-  <key>CFBundleDisplayName</key><string>Pilote RS.01</string>
-  <key>CFBundleIdentifier</key><string>fr.rs01.pilote</string>
-  <key>CFBundleExecutable</key><string>pilote-rs01</string>
+  <key>CFBundleName</key><string>Pilobrik</string>
+  <key>CFBundleDisplayName</key><string>Pilobrik</string>
+  <key>CFBundleIdentifier</key><string>fr.pilobrik.appli</string>
+  <key>CFBundleExecutable</key><string>pilobrik</string>
   <key>CFBundleIconFile</key><string>icone</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.3.0</string>
+  <key>CFBundleShortVersionString</key><string>2.4.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>CFBundleLocalizations</key><array><string>fr</string><string>en</string></array>
   <key>LSMinimumSystemVersion</key><string>13.3</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>
