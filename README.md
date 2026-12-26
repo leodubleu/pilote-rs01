@@ -62,7 +62,8 @@ La manette, les mesures et le reste sont expliqués dans [le guide de l'appli](r
 |---|---|
 | Appli Rust sur Mac, avec la vraie voiture (v2.3) | essayée |
 | Version Python sur Mac, avec la vraie voiture | essayée |
-| Appli Rust et version Python sur Windows | pas encore essayées |
+| Appli Rust sur Windows 11, avec la vraie voiture | essayée |
+| Version Python sur Windows | pas essayée |
 | Vraie manette | pas encore essayée, seulement une manette simulée |
 | Autres voitures CaDA | pas essayées ; seules celles qui parlent comme la RS.01 peuvent répondre |
 
@@ -99,7 +100,7 @@ GitHub les lance à chaque envoi.
 
 Revenir à une version : `git checkout v2.2`. Retour à la dernière : `git checkout main`.
 
-La suite : l'anglais, puis une version Windows si l'essai est bon (le code est prêt, voir `rs01-rust`).
+La suite : le nom Pilobrik, l'anglais, puis des applis Mac et Windows à télécharger.
 
 ## Auteurs
 

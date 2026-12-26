@@ -12,7 +12,7 @@ Il faut Rust 1.88 ou plus récent (`rustup update stable`) et les outils d'Apple
 
 La première fois prend quelques minutes. Le script crée `Pilote RS01.app` et l'ouvre.
 
-### Sur Windows (pas encore essayé avec la voiture)
+### Sur Windows
 
 Il faut Windows 10 ou 11, Rust et les « Outils de build C++ » de Visual Studio. Dans ce dossier :
 
