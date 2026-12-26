@@ -1,3 +1,6 @@
 target/
+livraison/
+CREDITS.txt
+*.zip
 *.app/
 .DS_Store

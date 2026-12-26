@@ -40,8 +40,18 @@ jobs:
       - uses: actions/checkout@v6
       - run: cargo clippy --locked -- -D warnings
       - run: bash construire.sh --sans-ouvrir
+      - name: L'appli s'ouvre et sa page démarre
+        run: |
+          open Pilobrik.app
+          for i in $(seq 30); do sleep 1; [ -f "$HOME/Library/Application Support/Pilobrik/donnees.json" ] && break; done
+          pgrep -x pilobrik
+          ls -l "$HOME/Library/Application Support/Pilobrik/donnees.json"
+          pkill -x pilobrik
       # ditto garde la signature et le droit d'exécution, que l'envoi direct du dossier perdrait.
-      - run: ditto -c -k --keepParent "Pilobrik.app" Pilobrik-mac.zip
+      - run: |
+          node credits.mjs aarch64-apple-darwin CREDITS.txt
+          mkdir livraison && mv Pilobrik.app CREDITS.txt livraison/
+          ditto -c -k livraison Pilobrik-mac.zip
       - uses: actions/upload-artifact@v7
         with:
           name: Pilobrik-mac
@@ -61,17 +71,20 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
-      - name: L'appli s'ouvre et reste ouverte
+      - name: L'appli s'ouvre et sa page démarre
         run: |
           $p = Start-Process target/release/pilobrik.exe -PassThru
-          Start-Sleep 10
+          $donnees = "$env:APPDATA\Pilobrik\donnees.json"
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $donnees); $i++) { Start-Sleep 1 }
           $p.Refresh()
           if ($p.HasExited) { throw "Fermée toute seule, code $($p.ExitCode)" }
           "Fenêtre : $($p.MainWindowTitle)"
+          if (-not (Test-Path $donnees)) { throw "La page n'a pas démarré" }
           Stop-Process $p
       - run: |
           Copy-Item target/release/pilobrik.exe Pilobrik.exe
-          Compress-Archive Pilobrik.exe, LICENCE-brickcontroller2.txt Pilobrik-windows.zip
+          node credits.mjs x86_64-pc-windows-msvc CREDITS.txt
+          Compress-Archive Pilobrik.exe, CREDITS.txt Pilobrik-windows.zip
       - uses: actions/upload-artifact@v7
         with:
           name: Pilobrik-windows

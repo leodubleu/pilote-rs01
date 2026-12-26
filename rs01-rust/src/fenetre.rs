@@ -14,7 +14,8 @@ use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::WindowBuilder;
-use wry::http::{header::CONTENT_TYPE, Request, Response};
+use wry::http::header::{CONTENT_SECURITY_POLICY, CONTENT_TYPE};
+use wry::http::{Request, Response};
 use wry::{WebContext, WebViewBuilder};
 #[cfg(windows)]
 use wry::WebViewBuilderExtWindows;
@@ -23,6 +24,10 @@ static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
 
 /// WebView2 ne connaît pas `pilobrik://` : wry le remplace par cette adresse.
 const ADRESSE: &str = if cfg!(windows) { "https://pilobrik.appli/" } else { "pilobrik://" };
+
+/// Rien ne vient d'ailleurs que de l'appli. `pilobrik:` double 'self', que WebKit comprend mal hors du web.
+/// L'empreinte est celle du seul script écrit dans index.html, l'importmap ; un test la vérifie.
+const REGLES: &str = "default-src 'none'; script-src 'self' pilobrik: 'sha256-bOTuLwGFfc8CoMQBKbl5Z95OgnsBBL7XLN00KP5q1uc='; style-src 'self' pilobrik:; font-src 'self' pilobrik:; img-src 'self' pilobrik: data:; base-uri 'none'; form-action 'none'";
 
 /// Ce que la page peut demander.
 #[derive(Deserialize)]
@@ -48,7 +53,7 @@ fn servir(requete: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
         _ => "text/plain; charset=utf-8",
     };
     let (code, corps) = UI.get_file(chemin).map_or((404, &b""[..]), |f| (200, f.contents()));
-    Response::builder().status(code).header(CONTENT_TYPE, genre).body(Cow::Borrowed(corps)).expect("réponse valide")
+    Response::builder().status(code).header(CONTENT_TYPE, genre).header(CONTENT_SECURITY_POLICY, REGLES).body(Cow::Borrowed(corps)).expect("réponse valide")
 }
 
 pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {

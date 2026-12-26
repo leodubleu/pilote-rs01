@@ -138,4 +138,7 @@ Le format des messages Bluetooth vient de [BrickController2](https://github.com/
 (licence MIT, [copie](rs01-rust/LICENCE-brickcontroller2.txt)). La 3D utilise three.js (MIT) et la police
 Saira (OFL).
 
+Pilobrik est sous [licence MIT](LICENSE). Le fichier `CREDITS.txt`, joint aux applis, donne les licences de tout
+ce qu'elles contiennent.
+
 Projet personnel, sans lien avec CaDA ni Renault.
