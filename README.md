@@ -1,6 +1,6 @@
 # Pilote RS.01
 
-Conduire une voiture en briques CaDA RS.01 (C51094W) en Bluetooth depuis un ordinateur, au
+Conduire une voiture en briques CaDA RS.01 (C51094W) en Bluetooth depuis un Mac ou un PC Windows, au
 clavier ou à la manette, avec une vue 3D. Sans la voiture, tout marche aussi en simulation.
 
 ![Le menu de l'appli](captures/menu.jpg)
@@ -18,7 +18,20 @@ clavier ou à la manette, avec une vue 3D. Sans la voiture, tout marche aussi en
 |---|---|---|
 | ![Des blocs et le trajet prévu](captures/programmer.jpg) | ![L'éditeur de circuits](captures/circuits.jpg) | ![Le choix de la carrosserie](captures/garage.jpg) |
 
-## Installer sur Mac
+## Installer
+
+GitHub fabrique les deux applis à chaque envoi sur `main` : ouvre la dernière ligne verte de
+[cette page](https://github.com/leodubleu/pilote-rs01/actions/workflows/tests.yml?query=branch%3Amain),
+connecté à GitHub, puis descends jusqu'à « Artifacts ».
+
+| Système | Fichier | Au premier lancement |
+|---|---|---|
+| Windows 10 ou 11 | `Pilote-RS01-windows` | « Informations complémentaires », puis « Exécuter quand même » |
+| Mac à puce Apple, macOS 13.3 ou plus | `Pilote-RS01-mac` | essaie de l'ouvrir, puis Réglages Système > Confidentialité et sécurité > « Ouvrir quand même » |
+
+L'avertissement vient de ce que les applis ne sont pas signées par un éditeur reconnu.
+
+### Construire soi-même sur Mac
 
 Il faut les outils d'Apple (`xcode-select --install`) et [Rust](https://rustup.rs) 1.88 ou plus récent.
 
@@ -30,12 +43,22 @@ bash construire.sh
 
 La première construction prend quelques minutes. Le script crée `Pilote RS01.app` et l'ouvre.
 
+### Construire soi-même sur Windows
+
+Il faut Rust et les « Outils de build C++ » de Visual Studio.
+
+```bash
+git clone https://github.com/leodubleu/pilote-rs01.git
+cd pilote-rs01/rs01-rust
+cargo run --release --locked
+```
+
 ## Premier essai avec la voiture
 
 1. Ferme l'appli CaDA du téléphone et éteins la télécommande : la voiture n'écoute qu'un pilote.
-2. Allume la voiture près du Mac, roues en l'air.
-3. Clique sur « Connecter la voiture » et accepte la demande Bluetooth. N'appaire rien dans les
-   réglages du Mac.
+2. Allume la voiture près de l'ordinateur, roues en l'air.
+3. Clique sur « Connecter la voiture » et accepte la demande Bluetooth du Mac. N'appaire rien dans
+   les réglages de l'ordinateur.
 
 | Touche | Action |
 |---|---|
@@ -52,7 +75,9 @@ La manette, les mesures et le reste sont expliqués dans [le guide de l'appli](r
 ## Si ça ne marche pas
 
 - **Voiture introuvable** : éteins-la, rallume-la, rapproche-la, et vérifie que l'appli du téléphone est fermée.
-- **Bluetooth bloqué** : Réglages Système > Confidentialité et sécurité > Bluetooth, autorise Pilote RS01.
+- **Bluetooth éteint** : allume-le dans les réglages de l'ordinateur, puis réessaie.
+- **Bluetooth bloqué sur Mac** : Réglages Système > Confidentialité et sécurité > Bluetooth, autorise Pilote RS01.
+- **« Windows n'arrive pas à émettre »** : Bluetooth éteint, ou adaptateur qui ne sait pas diffuser en Bluetooth LE.
 - **Elle n'avance pas** : les crans 1 à 3 ne la font pas bouger. Si le cran 4 ne suffit plus, change les piles.
 - **Sens inversé, ou elle tire d'un côté** : Réglages.
 
@@ -74,13 +99,13 @@ La manette, les mesures et le reste sont expliqués dans [le guide de l'appli](r
 - Elle s'arrête si la fenêtre n'est plus devant, si l'appli se tait plus d'une demi-seconde, si la
   manette se débranche, et quand on quitte.
 - La liaison d'origine n'est pas protégée : une autre appli proche peut appeler la voiture.
-- L'appli Mac n'ouvre aucun port réseau et n'envoie aucune donnée. Les réglages restent sur le Mac.
+- L'appli n'ouvre aucun port réseau et son code n'envoie aucune donnée. Les réglages restent sur l'ordinateur.
 
 ## Le dépôt
 
 | Dossier | Contenu |
 |---|---|
-| [`rs01-rust/`](rs01-rust/README.md) | l'appli Mac, celle qui évolue |
+| [`rs01-rust/`](rs01-rust/README.md) | l'appli Mac et Windows, celle qui évolue |
 | [`rs01-pilote/`](rs01-pilote/README.md) | la première version, en Python avec une page web ; gardée, mais figée |
 | [`MATERIEL.md`](MATERIEL.md) | notes pour remplacer la carte de la voiture (en pause) |
 
@@ -97,10 +122,11 @@ GitHub les lance à chaque envoi.
 | v2.1 | Mode programmation par blocs |
 | v2.2 | Menu, cartes circuit, maison et vierge, chocs, débogage |
 | v2.3 | Éditeur de circuits, chrono et fantôme, manette, sons |
+| à venir | Appli Windows, applis fabriquées par GitHub |
 
 Revenir à une version : `git checkout v2.2`. Retour à la dernière : `git checkout main`.
 
-La suite : le nom Pilobrik, l'anglais, puis des applis Mac et Windows à télécharger.
+La suite : le nom Pilobrik et l'anglais.
 
 ## Auteurs
 

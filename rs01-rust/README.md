@@ -1,9 +1,13 @@
 # Pilote RS.01, version Rust
 
-La même conduite que la version Python, dans une vraie appli Mac : pas de Python,
+La même conduite que la version Python, dans une vraie appli Mac ou Windows : pas de Python,
 pas de Terminal une fois construite, aucun port réseau ouvert.
 
 ## Construire l'appli (une seule fois)
+
+Pour la télécharger toute faite : voir [le README principal](../README.md#installer).
+
+### Sur Mac
 
 Il faut Rust 1.88 ou plus récent (`rustup update stable`) et les outils d'Apple
 (`xcode-select --install`). Dans un terminal, depuis ce dossier :
@@ -21,8 +25,8 @@ Il faut Windows 10 ou 11, Rust et les « Outils de build C++ » de Visual Studio
 ## Conduire
 
 1. Ferme l'appli CaDA du téléphone et éteins la télécommande.
-2. Allume la voiture, tout près du Mac.
-3. Clique sur « Connecter la voiture » et accepte la demande Bluetooth.
+2. Allume la voiture, tout près de l'ordinateur.
+3. Clique sur « Connecter la voiture » et accepte la demande Bluetooth du Mac.
 
 | Touche | Action |
 |---|---|
