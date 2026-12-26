@@ -2,7 +2,7 @@
 name = "pilote-rs01"
 version = "2.3.0"
 edition = "2021"
-description = "Pilote une voiture CaDA RS.01 en Bluetooth depuis un Mac"
+description = "Pilote une voiture CaDA RS.01 en Bluetooth depuis un Mac ou un PC Windows"
 license = "MIT"
 rust-version = "1.88"
 
@@ -11,14 +11,19 @@ include_dir = "0.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+tao = "0.38"
+wry = "0.58"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 dispatch2 = "0.3"
 objc2 = "0.6"
 objc2-core-bluetooth = "0.3"
 objc2-foundation = "0.3"
-tao = "0.38"
-wry = "0.58"
 muda = { version = "0.22", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Devices_Bluetooth_Advertisement", "Devices_Radios", "Foundation_Collections", "Storage_Streams"] }
 
 [profile.release]
 opt-level = "s"

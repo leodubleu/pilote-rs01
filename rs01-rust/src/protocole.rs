@@ -15,6 +15,9 @@
 pub const CRANS: i8 = 7;
 /// Octets émis avant les nôtres dans une annonce Apple.
 const DECALAGE: usize = 13;
+/// En-tête, message et contrôle.
+pub const TAILLE_TRAME: usize = 19;
+const TAILLE_MAX: usize = 15 + TAILLE_TRAME;
 const ENTETE: [u8; 3] = [0x71, 0x0F, 0x55];
 const GRAINE: [u8; 5] = [0xC6, 0xC5, 0xC4, 0xC3, 0xC2];
 
@@ -74,18 +77,26 @@ fn controle(donnees: &[u8]) -> u16 {
     !r.reverse_bits()
 }
 
-/// Les 26 octets à diffuser, en 13 identifiants de service de 16 bits.
-pub fn trame(message: &Message) -> [u8; 26] {
-    let mut t = [0_u8; DECALAGE + 19];
+/// Les octets à diffuser quand `D` octets partent avant eux : le blanchiment dépend de leur place.
+pub fn trame_a<const D: usize>(message: &Message) -> [u8; TAILLE_TRAME] {
+    let mut tampon = [0_u8; TAILLE_MAX];
+    let t = &mut tampon[..D + TAILLE_TRAME];
     for (i, o) in ENTETE.into_iter().chain(GRAINE).enumerate() {
-        t[DECALAGE + i] = o.reverse_bits();
+        t[D + i] = o.reverse_bits();
     }
-    t[DECALAGE + 8..DECALAGE + 17].copy_from_slice(message);
-    t[DECALAGE + 17..].copy_from_slice(&controle(message).to_le_bytes());
-    blanchir(&mut t[DECALAGE + 3..], 0x3F);
-    blanchir(&mut t, 0x25);
+    t[D + 8..D + 17].copy_from_slice(message);
+    t[D + 17..].copy_from_slice(&controle(message).to_le_bytes());
+    blanchir(&mut t[D + 3..], 0x3F);
+    blanchir(t, 0x25);
+    let mut sortie = [0; TAILLE_TRAME];
+    sortie.copy_from_slice(&t[D..]);
+    sortie
+}
+
+/// Les 26 octets à diffuser depuis un Mac, en 13 identifiants de service de 16 bits.
+pub fn trame(message: &Message) -> [u8; 26] {
     let mut sortie = [0; 26];
-    sortie[..19].copy_from_slice(&t[DECALAGE..]);
+    sortie[..19].copy_from_slice(&trame_a::<DECALAGE>(message));
     for (i, o) in sortie[19..].iter_mut().enumerate() {
         *o = 0x13 + i as u8;
     }
@@ -126,6 +137,13 @@ mod tests {
         }
         assert!(!vient_du_telephone(&hex("f90849e2c75a447c139ab989d901328bdf7600")));
         assert!(!vient_du_telephone(&[1, 2, 3]));
+    }
+
+    /// Mêmes octets que `trame_v3(message, 15)` de la version Python.
+    #[test]
+    fn trames_pour_windows() {
+        assert_eq!(trame_a::<15>(&APPEL).to_vec(), hex("6db6430ffe6fc7d14013f93b51fa2ab4bb91b2"));
+        assert_eq!(trame_a::<15>(&commande(VOITURE, 7, -7)).to_vec(), hex("6db6430ffe6fc7d19813f93b65c22d4b9529fb"));
     }
 
     #[test]

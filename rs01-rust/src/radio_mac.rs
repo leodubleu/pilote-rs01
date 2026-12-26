@@ -4,7 +4,7 @@
 //! liste d'identifiants de services 16 bits : les octets partent dans l'air au même endroit.
 
 use crate::pilote::{EtatRadio, Ordre, Radio};
-use crate::protocole::reponse;
+use crate::protocole::{reponse, trame, Message};
 use dispatch2::{DispatchQueue, DispatchRetained};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
@@ -136,7 +136,8 @@ impl Radio for RadioMac {
         }
     }
 
-    fn emettre(&mut self, trame: &[u8; 26]) {
+    fn emettre(&mut self, message: &Message) {
+        let trame = trame(message);
         objc2::rc::autoreleasepool(|_| {
             // CBUUID lit l'octet fort d'abord, la radio émet l'octet faible d'abord.
             // SAFETY: 2 octets font un identifiant valide ; la valeur attendue est un NSArray de CBUUID.

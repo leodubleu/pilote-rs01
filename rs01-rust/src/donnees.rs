@@ -1,11 +1,16 @@
-//! Réglages et mesures, dans ~/Library/Application Support/Pilote RS01/donnees.json.
+//! Réglages et mesures, dans ~/Library/Application Support/Pilote RS01/donnees.json (%APPDATA%\Pilote RS01 sur Windows).
 
 use serde_json::Value;
 use std::path::PathBuf;
 use std::{fs, io};
 
 pub fn fichier() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support/Pilote RS01/donnees.json"))
+    let dossier = if cfg!(windows) {
+        PathBuf::from(std::env::var_os("APPDATA")?)
+    } else {
+        PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support")
+    };
+    Some(dossier.join("Pilote RS01/donnees.json"))
 }
 
 pub fn lire(f: &PathBuf) -> Value {

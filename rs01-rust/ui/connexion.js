@@ -7,7 +7,7 @@ export function afficherStatut({ statut: s, message }) {
   etat.statut = s;
   const textes = {
     deconnecte: 'Voiture non connectée : tu conduis en simulation',
-    recherche: message || 'Recherche de la voiture… garde-la allumée, tout près du Mac',
+    recherche: message || 'Recherche de la voiture… garde-la allumée, tout près de l’ordinateur',
     connecte: `${message} connectée`,
     erreur: message,
   };

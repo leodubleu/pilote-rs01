@@ -2,7 +2,10 @@
 
 use crate::donnees;
 use crate::pilote::{Durees, Nouvelle, Ordre, Pilote};
-use crate::radio_mac::RadioMac;
+#[cfg(target_os = "macos")]
+use crate::radio_mac::RadioMac as RadioSysteme;
+#[cfg(windows)]
+use crate::radio_windows::RadioWindows as RadioSysteme;
 use include_dir::{include_dir, Dir};
 use serde::Deserialize;
 use std::borrow::Cow;
@@ -12,9 +15,14 @@ use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::WindowBuilder;
 use wry::http::{header::CONTENT_TYPE, Request, Response};
-use wry::WebViewBuilder;
+use wry::{WebContext, WebViewBuilder};
+#[cfg(windows)]
+use wry::WebViewBuilderExtWindows;
 
 static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
+
+/// WebView2 ne connaît pas `rs01://` : wry le remplace par cette adresse.
+const ADRESSE: &str = if cfg!(windows) { "https://rs01.appli/" } else { "rs01://" };
 
 /// Ce que la page peut demander.
 #[derive(Deserialize)]
@@ -44,6 +52,7 @@ fn servir(requete: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
 
 pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
     let boucle = EventLoopBuilder::<String>::with_user_event().build();
+    #[cfg(target_os = "macos")]
     let menu = menu()?;
 
     let (ordres, recus) = mpsc::channel();
@@ -52,7 +61,7 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
         let dire = move |n: Nouvelle| {
             let _ = vers_page.send_event(serde_json::to_string(&n).unwrap_or_default());
         };
-        Pilote::new(RadioMac::new(sortie), Durees::default(), dire).tourner(recus)
+        Pilote::new(RadioSysteme::new(sortie), Durees::default(), dire).tourner(recus)
     }));
 
     let fenetre = WindowBuilder::new()
@@ -62,10 +71,16 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
         .build(&boucle)?;
 
     let (demandes, vers_page) = (ordres.clone(), boucle.create_proxy());
-    let vue = WebViewBuilder::new()
+    // Par défaut, WebView2 range son cache à côté du programme, où il n'a pas toujours le droit d'écrire.
+    let cache = if cfg!(windows) { std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("Pilote RS01")) } else { None };
+    let mut contexte = WebContext::new(cache);
+    let vue = WebViewBuilder::new_with_web_context(&mut contexte);
+    #[cfg(windows)]
+    let vue = vue.with_https_scheme(true);
+    let vue = vue
         .with_custom_protocol("rs01".into(), |_, requete| servir(&requete))
         .with_url("rs01://appli/index.html")
-        .with_navigation_handler(|adresse| adresse.starts_with("rs01://"))
+        .with_navigation_handler(|adresse| adresse.starts_with(ADRESSE))
         .with_background_color((217, 203, 180, 255))
         .with_ipc_handler(move |requete| {
             let ordre = match serde_json::from_str(requete.body()) {
@@ -93,6 +108,7 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
 
     boucle.run(move |evenement, _, suite| {
         *suite = ControlFlow::Wait;
+        #[cfg(target_os = "macos")]
         let _ = &menu; // le menu doit vivre aussi longtemps que l'appli
         match evenement {
             Event::UserEvent(json) => {
@@ -112,6 +128,7 @@ pub fn ouvrir() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Sans menu, macOS n'offre ni Cmd+Q ni Cmd+C.
+#[cfg(target_os = "macos")]
 fn menu() -> muda::Result<muda::Menu> {
     use muda::{Menu, PredefinedMenuItem as M, Submenu};
     let menu = Menu::new();

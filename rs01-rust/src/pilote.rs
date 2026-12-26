@@ -1,7 +1,7 @@
 //! Appelle la voiture, lui transmet les commandes de la page et coupe les gaz au moindre doute.
 //! Tout se passe sur un seul fil, qui reçoit les ordres et les annonces Bluetooth par un canal.
 
-use crate::protocole::{commande, reponse, trame, vient_du_telephone, Adresse, Message, APPEL};
+use crate::protocole::{commande, reponse, vient_du_telephone, Adresse, Message, APPEL};
 use serde::Serialize;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -16,10 +16,15 @@ pub enum Ordre {
     Fiche { nom: Option<String>, connectable: Option<bool> },
     /// Liste de services 16 bits reçue, à plat : la façon d'émettre d'un iPhone.
     Services(Vec<u8>),
+    /// La radio n'arrive plus à émettre ou à écouter.
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    Panne(String),
     Quitter,
 }
 
 pub enum EtatRadio {
+    /// Windows répond tout de suite ; seul macOS fait attendre une autorisation.
+    #[cfg_attr(windows, expect(dead_code))]
     Attente,
     Prete,
     Refus(&'static str),
@@ -28,7 +33,7 @@ pub enum EtatRadio {
 pub trait Radio {
     fn etat(&mut self) -> EtatRadio;
     fn ecouter(&mut self, oui: bool);
-    fn emettre(&mut self, trame: &[u8; 26]);
+    fn emettre(&mut self, message: &Message);
     fn silence(&mut self);
 }
 
@@ -144,6 +149,7 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
                     self.fiche = texte;
                 }
             }
+            Ordre::Panne(raison) if !matches!(self.phase, Phase::Repos) => self.echouer(&raison),
             Ordre::Services(d) => self.telephone |= vient_du_telephone(&d),
             _ => {}
         }
@@ -161,7 +167,7 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
                 }
                 EtatRadio::Refus(raison) => self.echouer(raison),
                 EtatRadio::Attente if t - debut > self.durees.autorisation => {
-                    self.echouer("Le Bluetooth du Mac ne répond pas. As-tu accepté la demande d'autorisation ?")
+                    self.echouer("Le Bluetooth de l'ordinateur ne répond pas. As-tu accepté la demande d'autorisation ?")
                 }
                 EtatRadio::Attente => {}
             },
@@ -207,7 +213,7 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
     fn envoyer(&mut self, m: &Message) {
         let octets: Vec<_> = m.iter().map(|o| format!("{o:02x}")).collect();
         self.noter(format!("envoi {}", octets.join(" ")));
-        self.radio.emettre(&trame(m));
+        self.radio.emettre(m);
     }
 
     /// Point mort, puis silence radio.
@@ -241,6 +247,7 @@ impl<R: Radio, F: Fn(Nouvelle)> Pilote<R, F> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::protocole::trame;
     use std::sync::{mpsc, Arc, Mutex};
 
     const A: Adresse = Adresse([0x34, 0x38, 0x07]);
@@ -254,7 +261,7 @@ mod tests {
     impl Radio for Fausse {
         fn etat(&mut self) -> EtatRadio { EtatRadio::Prete }
         fn ecouter(&mut self, _: bool) {}
-        fn emettre(&mut self, t: &[u8; 26]) { self.recus.lock().unwrap().push(*t) }
+        fn emettre(&mut self, m: &Message) { self.recus.lock().unwrap().push(trame(m)) }
         fn silence(&mut self) { *self.silences.lock().unwrap() += 1 }
     }
     impl Fausse {
@@ -300,6 +307,18 @@ mod tests {
         assert_eq!(radio.dernier(), trame(&commande(A, 0, 0)));
         assert_eq!(*radio.silences.lock().unwrap(), 1);
         assert_eq!(*statuts.lock().unwrap(), ["recherche", "connecte"]);
+    }
+
+    #[test]
+    fn panne_de_radio() {
+        let (tx, radio, statuts, _fil) = lancer();
+        tx.send(Ordre::Panne("au repos, sans effet".into())).unwrap();
+        tx.send(Ordre::Connecter).unwrap();
+        dormir(120);
+        tx.send(Ordre::Panne("plus de Bluetooth".into())).unwrap();
+        dormir(60);
+        assert_eq!(*statuts.lock().unwrap(), ["recherche", "erreur"]);
+        assert_eq!(*radio.silences.lock().unwrap(), 1);
     }
 
     #[test]
