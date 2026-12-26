@@ -1,5 +1,7 @@
 # Pilobrik
 
+[English](README.en.md)
+
 Conduire une voiture en briques CaDA RS.01 (C51094W) en Bluetooth depuis un Mac ou un PC Windows, au
 clavier ou à la manette, avec une vue 3D. Sans la voiture, tout marche aussi en simulation.
 En français ou en anglais.
@@ -21,14 +23,13 @@ En français ou en anglais.
 
 ## Installer
 
-GitHub fabrique les deux applis à chaque envoi sur `main` : ouvre la dernière ligne verte de
-[cette page](https://github.com/leodubleu/pilote-rs01/actions/workflows/tests.yml?query=branch%3Amain),
-connecté à GitHub, puis descends jusqu'à « Artifacts ».
+Télécharge le fichier de ton système sur la
+[page des versions](https://github.com/leodubleu/pilote-rs01/releases/latest), puis ouvre le ZIP.
 
 | Système | Fichier | Au premier lancement |
 |---|---|---|
-| Windows 10 ou 11 | `Pilobrik-windows` | « Informations complémentaires », puis « Exécuter quand même » |
-| Mac à puce Apple, macOS 13.3 ou plus | `Pilobrik-mac` | essaie de l'ouvrir, puis Réglages Système > Confidentialité et sécurité > « Ouvrir quand même » |
+| Windows 10 ou 11 | `Pilobrik-windows.zip` | « Informations complémentaires », puis « Exécuter quand même » |
+| Mac à puce Apple, macOS 13.3 ou plus | `Pilobrik-mac.zip` | essaie de l'ouvrir, puis Réglages Système > Confidentialité et sécurité > « Ouvrir quand même » |
 
 L'avertissement vient de ce que les applis ne sont pas signées par un éditeur reconnu.
 
@@ -124,11 +125,9 @@ GitHub les lance à chaque envoi.
 | v2.1 | Mode programmation par blocs |
 | v2.2 | Menu, cartes circuit, maison et vierge, chocs, débogage |
 | v2.3 | Éditeur de circuits, chrono et fantôme, manette, sons |
-| v2.4 (en préparation) | L'appli s'appelle Pilobrik, Windows, anglais, export du journal, applis fabriquées par GitHub |
+| v3.0 | Première version publique : nom Pilobrik, Windows, anglais, export du journal, applis à télécharger |
 
 Revenir à une version : `git checkout v2.2`. Retour à la dernière : `git checkout main`.
-
-La suite : la v3.0, première version publique.
 
 ## Auteurs
 

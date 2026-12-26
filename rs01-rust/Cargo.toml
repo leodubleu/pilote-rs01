@@ -1,6 +1,6 @@
 [package]
 name = "pilobrik"
-version = "2.4.0"
+version = "3.0.0"
 edition = "2021"
 description = "Pilobrik : piloter une voiture CaDA en Bluetooth depuis un Mac ou un PC Windows"
 license = "MIT"
