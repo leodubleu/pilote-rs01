@@ -29,13 +29,71 @@ jobs:
       - name: Protocole
         run: cargo test --locked
 
-  # Une minute de Mac coûte bien plus cher qu'une minute de Linux tant que le dépôt est privé : seulement sur main, ou à la demande.
+  # Une minute de Mac ou de Windows coûte plus cher qu'une minute de Linux tant que le dépôt est privé :
+  # seulement sur main, pour une version (tag v…), ou à la demande.
   mac:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: tests
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - run: cargo clippy --locked -- -D warnings
+      - run: bash construire.sh --sans-ouvrir
+      # ditto garde la signature et le droit d'exécution, que l'envoi direct du dossier perdrait.
+      - run: ditto -c -k --keepParent "Pilote RS01.app" Pilote-RS01-mac.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pilote-RS01-mac
+          path: rs01-rust/Pilote-RS01-mac.zip
+          if-no-files-found: error
+
+  windows:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # Un seul fichier à donner : pas de bibliothèque Visual C++ à installer à côté.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v6
+      - run: cargo clippy --locked -- -D warnings
+      - run: cargo test --locked
       - run: cargo build --release --locked
+      - name: L'appli s'ouvre et reste ouverte
+        run: |
+          $p = Start-Process target/release/pilote-rs01.exe -PassThru
+          Start-Sleep 10
+          $p.Refresh()
+          if ($p.HasExited) { throw "Fermée toute seule, code $($p.ExitCode)" }
+          "Fenêtre : $($p.MainWindowTitle)"
+          Stop-Process $p
+      - run: |
+          Copy-Item target/release/pilote-rs01.exe "Pilote RS01.exe"
+          Compress-Archive "Pilote RS01.exe", LICENCE-brickcontroller2.txt Pilote-RS01-windows.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pilote-RS01-windows
+          path: rs01-rust/Pilote-RS01-windows.zip
+          if-no-files-found: error
+
+  # Un brouillon : rien n'est visible tant qu'on ne clique pas sur « Publish release ».
+  version:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" Pilote-RS01-mac.zip Pilote-RS01-windows.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
