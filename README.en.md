@@ -103,9 +103,9 @@ The language can be changed in Settings. The [detailed guide](rs01-rust/README.m
 - The original link is not protected: another app nearby can call the car.
 - The app opens no network port and its code sends no data. Settings stay on the computer.
 
-## Authors
+## Author
 
-[leodubleu](https://github.com/leodubleu) and Claude (Anthropic).
+[leodubleu](https://github.com/leodubleu).
 
 The Bluetooth message format comes from [BrickController2](https://github.com/vicocz/brickcontroller2) (MIT
 licence, [copy](rs01-rust/LICENCE-brickcontroller2.txt)). The 3D uses three.js (MIT) and the Saira font (OFL).

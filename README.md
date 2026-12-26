@@ -129,9 +129,9 @@ GitHub les lance à chaque envoi.
 
 Revenir à une version : `git checkout v2.2`. Retour à la dernière : `git checkout main`.
 
-## Auteurs
+## Auteur
 
-[leodubleu](https://github.com/leodubleu) et Claude (Anthropic).
+[leodubleu](https://github.com/leodubleu).
 
 Le format des messages Bluetooth vient de [BrickController2](https://github.com/vicocz/brickcontroller2)
 (licence MIT, [copie](rs01-rust/LICENCE-brickcontroller2.txt)). La 3D utilise three.js (MIT) et la police
